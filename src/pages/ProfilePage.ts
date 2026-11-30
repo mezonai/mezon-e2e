@@ -285,9 +285,9 @@ export class ProfilePage extends BasePage {
   }
 
   async verifyAboutMeStatusInShortProfile(aboutMeStatus: string) {
-    await this.selector.profiles.displayName.click();
-    const userAboutMe = await this.selector.texts.aboutMeInShortProfile.first();
-    await expect(userAboutMe).toHaveText(aboutMeStatus, { timeout: 500 });
+    await this.selector.profiles.displayName.last().click();
+    const userAboutMe = this.selector.texts.aboutMeInShortProfile.first();
+    await expect(userAboutMe).toHaveText(aboutMeStatus, { timeout: 5000 });
   }
 
   async clickLogout() {
