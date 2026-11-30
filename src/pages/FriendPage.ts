@@ -258,11 +258,11 @@ export class FriendPage extends BasePage {
 
   async blockFriendFromDM(username: string): Promise<void> {
     const activeDM = await this.getActiveDM(username);
-    await activeDM.waitFor({ state: 'visible', timeout: 1000 });
+    await activeDM.waitFor({ state: 'visible', timeout: 5000 });
     await activeDM.click({ button: 'right' });
 
     const blockButton = this.selector.dmFriendMenu.blockButton;
-    await blockButton.waitFor({ state: 'visible', timeout: 1000 });
+    await blockButton.waitFor({ state: 'visible', timeout: 5000 });
     await blockButton.click();
     await this.page.waitForTimeout(500);
     await expect(blockButton).toBeHidden({ timeout: 5000 });

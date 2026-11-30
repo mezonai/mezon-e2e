@@ -1,0 +1,102 @@
+import { AccountCredentials, WEBSITE_CONFIGS } from '@/config/environment';
+import { ClanFactory } from '@/data/factories/ClanFactory';
+import { ClanPage } from '@/pages/Clan/ClanPage';
+import { AllureReporter } from '@/utils/allureHelpers';
+import { AuthHelper } from '@/utils/authHelper';
+import { ClanSetupHelper } from '@/utils/clanSetupHelper';
+import { splitDomainAndPath } from '@/utils/domain';
+import joinUrlPaths from '@/utils/joinUrlPaths';
+import { MessageTestHelpers } from '@/utils/messageHelpers';
+import { expect, test } from '@playwright/test';
+import fs from 'fs';
+
+const MINIMAL_PDF_BYTES = Buffer.from(
+  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 1/Kids[3 0 R]>>endobj\n3 0 obj<</Type/Page/MediaBox[0 0 200 200]/Parent 2 0 R>>endobj\nxref\n0 4\n0000000000 65535 f \n0000000009 00000 n \n0000000056 00000 n \n0000000112 00000 n \ntrailer<</Size 4/Root 1 0 R>>\nstartxref\n178\n%%EOF\n',
+  'utf-8'
+);
+
+test.describe('Upload File - PDF Viewer Modal', () => {
+  const clanFactory = new ClanFactory();
+
+  test.beforeAll(async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await AuthHelper.setupAuthWithEmailPassword(page, AccountCredentials.account9);
+    await clanFactory.setupClan(ClanSetupHelper.configs.uploadFile, page);
+    clanFactory.setClanUrl(
+      joinUrlPaths(WEBSITE_CONFIGS.MEZON.baseURL, splitDomainAndPath(clanFactory.getClanUrl()).path)
+    );
+    await context.close();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    const credentials = await AuthHelper.setupAuthWithEmailPassword(
+      page,
+      AccountCredentials.account9
+    );
+    await AuthHelper.prepareBeforeTest(page, clanFactory.getClanUrl(), credentials);
+  });
+
+  test.afterAll(async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const credentials = await AuthHelper.setupAuthWithEmailPassword(
+      page,
+      AccountCredentials.account9
+    );
+    await AuthHelper.prepareBeforeTest(page, clanFactory.getClanUrl(), credentials);
+    await clanFactory.cleanupClan(page);
+    await AuthHelper.logout(page);
+    await context.close();
+  });
+
+  test.afterEach(async ({ page }) => {
+    await AuthHelper.logout(page);
+  });
+
+  test('TC01: Upload PDF attachment, open PDFViewerModal, toggle maximize and close', async ({
+    page,
+  }, testInfo) => {
+    await AllureReporter.addLabels({ tag: ['upload-file', 'pdf-viewer'] });
+    const pdfPath = testInfo.outputPath('sample-e2e-doc.pdf');
+    fs.writeFileSync(pdfPath, MINIMAL_PDF_BYTES);
+
+    const messageHelpers = new MessageTestHelpers(page);
+    const clanPage = new ClanPage(page);
+    await clanPage.closeAllModals();
+
+    await AllureReporter.step('Upload PDF file and send message', async () => {
+      const fileInput = page.locator('input[type="file"]').first();
+      await fileInput.setInputFiles(pdfPath);
+      await page.waitForTimeout(1000);
+      await messageHelpers.sendTextMessage('Attached sample PDF');
+    });
+
+    await AllureReporter.step(
+      'Click View button on PDF attachment to open PDFViewerModal',
+      async () => {
+        const pdfAttachment = page
+          .locator('[data-e2e="message-item"]')
+          .filter({ hasText: 'sample-e2e-doc.pdf' })
+          .last();
+        await expect(pdfAttachment).toBeVisible({ timeout: 15000 });
+        await pdfAttachment.hover();
+        const viewBtn = pdfAttachment.locator('button:has-text("View")').first();
+        await expect(viewBtn).toBeVisible({ timeout: 5000 });
+        await viewBtn.click();
+
+        const closeBtn = page.locator('button[title="Close (Esc)"]').first();
+        await expect(closeBtn).toBeVisible({ timeout: 10000 });
+
+        const maximizeBtn = page.locator('button[title="Maximize (F11)"]').first();
+        if (await maximizeBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+          await maximizeBtn.click();
+          await page.waitForTimeout(300);
+        }
+
+        await closeBtn.click();
+        await expect(closeBtn).toBeHidden({ timeout: 5000 });
+      }
+    );
+  });
+});

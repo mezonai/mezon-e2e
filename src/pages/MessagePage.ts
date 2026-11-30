@@ -663,7 +663,7 @@ export class MessagePage extends BasePage {
 
   async forwardMessage(messageItem: Locator) {
     await messageItem.click({ button: 'right' });
-    await this.selector.forwardMessageButton.click();
+    await this.selector.forwardMessageButton.first().click();
   }
 
   private async assertVisibleLocators(locator: Locator | Locator[]): Promise<void> {
