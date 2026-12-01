@@ -4076,7 +4076,12 @@ export class ClanPage extends BasePage {
   }
 
   async openCanvasManagementModal() {
-    await this.selector.header.button.canvas.click();
+    const canvasBtn = this.selector.header.button.canvas.locator('button').first();
+    if (await canvasBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
+      await canvasBtn.click();
+    } else {
+      await this.selector.header.button.canvas.click();
+    }
   }
 
   async createCanvas() {

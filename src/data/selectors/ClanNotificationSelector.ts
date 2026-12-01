@@ -24,9 +24,9 @@ export default class ClanNotificationSelector {
       .or(this.page.getByRole('radio')),
     exitButton: this.page
       .locator(generateE2eSelector('modal.notification_setting.override.button.exit'))
-      .or(
-        this.page.getByText('Notification Setting', { exact: true }).locator('..').locator('svg')
-      ),
+      .or(this.page.getByRole('button', { name: '×' }))
+      .or(this.page.getByText('Notification Setting', { exact: true }).locator('..').locator('svg'))
+      .first(),
     override: {
       selectItem: this.page.locator(
         generateE2eSelector('modal.notification_setting.override.select_trigger.item')
