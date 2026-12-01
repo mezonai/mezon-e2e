@@ -18,10 +18,13 @@ export default class MessageActionSelector {
   readonly edit = this.items.filter({ hasText: 'Edit Message' });
   readonly forward = this.page
     .locator(generateE2eSelector('chat.channel_message.actions.forward_message'))
-    .or(this.items.filter({ hasText: /Forward Message|Chuyển tiếp tin nhắn|Forward/i }))
+    .or(this.items.filter({ hasText: /^(Forward Message|Chuyển tiếp tin nhắn)$/i }))
     .or(
-      this.page.locator('div[role="menuitem"]:has-text("Forward"), [data-e2e*="forward_message"]')
-    );
+      this.page.locator(
+        'div[role="menuitem"]:has-text("Forward Message"), [data-e2e*="forward_message"]'
+      )
+    )
+    .first();
   readonly forwardAll = this.page
     .locator(generateE2eSelector('chat.message_action.button.forward_all'))
     .or(this.items.filter({ hasText: /Forward All|Chuyển tiếp tất cả/i }));

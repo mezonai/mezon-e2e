@@ -318,9 +318,10 @@ export default class MessageSelector {
       .locator(generateE2eSelector('chat.anonymous'))
       .or(
         this.page.locator(
-          '[data-e2e*="anonymous"], button[title*="Anonymous"], button[aria-label*="Anonymous"], div[title*="Anonymous"]'
+          'button[title*="Anonymous"], button[aria-label*="Anonymous"], div[title*="Anonymous"]'
         )
-      ),
+      )
+      .first(),
     anonymousMessage: this.page.locator(generateE2eSelector('base_profile.anonymous')),
     anonymousAvatar: this.page.locator(generateE2eSelector('base_profile.anonymous.avatar')),
     anonymousName: this.page.locator(DISPLAY_NAME_SELECTOR, {
