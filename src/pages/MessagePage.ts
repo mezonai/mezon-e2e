@@ -1448,14 +1448,21 @@ export class MessagePage extends BasePage {
   async unpinMessageFromPinnedList(message: string): Promise<void> {
     await this.selector.displayListPinButton.click();
 
-    const pinnedMessage = this.selector.pinnedMessages.filter({ hasText: message });
+    const pinnedMessage = this.selector.pinnedMessages.filter({ hasText: message }).first();
     await expect(pinnedMessage).toBeVisible({ timeout: 5000 });
     await pinnedMessage.hover();
 
-    await expect(this.selector.removePinnedMessageButtonFromPinnedList).toBeVisible({
+    const scopedRemoveBtn = pinnedMessage
+      .locator('[data-e2e="common-pin_message-button-remove_pin"]')
+      .first();
+    const removeBtn = (await scopedRemoveBtn.isVisible({ timeout: 1500 }).catch(() => false))
+      ? scopedRemoveBtn
+      : this.selector.removePinnedMessageButtonFromPinnedList.first();
+
+    await expect(removeBtn).toBeVisible({
       timeout: 5000,
     });
-    await this.selector.removePinnedMessageButtonFromPinnedList.click();
+    await removeBtn.click();
 
     await expect(this.selector.unpinMessage.button.unpin).toBeVisible({ timeout: 5000 });
     await this.selector.unpinMessage.button.unpin.click();

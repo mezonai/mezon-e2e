@@ -526,9 +526,9 @@ export class MessageTestHelpers extends MessageContentHelpers {
 
   async openForwardModal(messageElement: Locator): Promise<void> {
     await messageElement.click({ button: 'right' });
-    await expect(this.selector.forwardMessageButton).toBeVisible({ timeout: 3000 });
-    await this.selector.forwardMessageButton.click();
-    await expect(this.selector.modalForwardMessage).toBeVisible({ timeout: 5000 });
+    await expect(this.selector.forwardMessageButton.first()).toBeVisible({ timeout: 3000 });
+    await this.selector.forwardMessageButton.first().click();
+    await expect(this.selector.modalForwardMessage.first()).toBeVisible({ timeout: 5000 });
   }
 
   private async findExactVisibleText(
