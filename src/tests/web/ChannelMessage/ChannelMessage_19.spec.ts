@@ -81,6 +81,7 @@ test.describe('Channel Messages - Multi-Choice Poll and Retract Vote', () => {
     await AllureReporter.step(`Create text channel: ${channelName}`, async () => {
       await clanPage.createNewChannel(ChannelType.TEXT, channelName);
       expect(await clanPage.isNewChannelPresent(channelName)).toBe(true);
+      await clanPage.openChannelByName(channelName);
     });
 
     await AllureReporter.step('Create multi-choice poll', async () => {
