@@ -808,10 +808,19 @@ export class ClanPage extends BasePage {
       )
       .first();
     if (!(await editChannelBtn.isVisible({ timeout: 2000 }).catch(() => false))) {
-      await channelLocator.click({ button: 'right', force: true });
+      await this.selector.channel
+        .getSidebarItem(channelName)
+        .first()
+        .click({ button: 'right', force: true })
+        .catch(() => {});
     }
-    await expect(editChannelBtn).toBeVisible({ timeout: 5000 });
-    await editChannelBtn.click({ force: true });
+    if (await editChannelBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await editChannelBtn.click({ force: true });
+    } else {
+      const sidebarItem = this.selector.channel.getSidebarItem(channelName).first();
+      await sidebarItem.hover().catch(() => {});
+      await sidebarItem.locator('button, svg').last().click({ force: true });
+    }
     await expect(this.selector.input.channelName.first()).toBeVisible({ timeout: 8000 });
   }
 
@@ -971,8 +980,9 @@ export class ClanPage extends BasePage {
       .first();
 
     try {
-      await channelLocator.waitFor({ state: 'attached', timeout: 3000 }).catch(() => {});
-      if (await channelLocator.isVisible({ timeout: 1500 }).catch(() => false)) {
+      const attachTimeout = process.env.CI ? 10000 : 6000;
+      await channelLocator.waitFor({ state: 'attached', timeout: attachTimeout }).catch(() => {});
+      if (await channelLocator.isVisible({ timeout: 2000 }).catch(() => false)) {
         return true;
       }
 
@@ -1007,10 +1017,11 @@ export class ClanPage extends BasePage {
     } catch {}
 
     const textLocator = this.page.getByText(channelName, { exact: true }).first();
+    await textLocator.waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
     const textCount = await textLocator.count().catch(() => 0);
     if (textCount > 0) {
       await textLocator.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {});
-      return await textLocator.isVisible({ timeout: 1500 }).catch(() => false);
+      return await textLocator.isVisible({ timeout: 3000 }).catch(() => false);
     }
 
     return false;
@@ -3437,6 +3448,26 @@ export class ClanPage extends BasePage {
       )
       .first();
     await channelLocator.scrollIntoViewIfNeeded().catch(() => {});
+
+    if (!(await channelLocator.isVisible({ timeout: 2000 }).catch(() => false))) {
+      for (const scrollToBottom of [false, true]) {
+        await this.page
+          .evaluate(toBottom => {
+            const scrollables = Array.from(document.querySelectorAll('*'));
+            for (const el of scrollables) {
+              if (el.scrollHeight > el.clientHeight && el.clientHeight > 100) {
+                el.scrollTop = toBottom ? el.scrollHeight : 0;
+              }
+            }
+          }, scrollToBottom)
+          .catch(() => {});
+        await this.page.waitForTimeout(300);
+        await channelLocator.scrollIntoViewIfNeeded().catch(() => {});
+        if (await channelLocator.isVisible({ timeout: 1500 }).catch(() => false)) {
+          break;
+        }
+      }
+    }
 
     // If target channel exists, open it.
     if (await channelLocator.isVisible({ timeout: 4000 }).catch(() => false)) {

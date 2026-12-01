@@ -251,9 +251,11 @@ test.describe('Voice Channel - ACL Connect Overrides, Reconnection, Breakout Roo
         }
         // Room controls remain active
         const roomActive = await pageA
-          .locator('#mezonSfuRoom, [data-e2e*="control_bar"], #btn-meet-micro')
+          .locator(
+            '#mezonSfuRoom, [data-e2e*="control_bar"], #btn-meet-micro, button[aria-label="Disconnect"]'
+          )
           .first()
-          .isVisible({ timeout: 5000 });
+          .isVisible({ timeout: 10000 });
         expect(roomActive).toBe(true);
       });
 

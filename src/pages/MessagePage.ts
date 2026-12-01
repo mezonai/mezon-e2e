@@ -1645,10 +1645,14 @@ export class MessagePage extends BasePage {
     if (allowMulti) {
       await this.selector.polls.modal.input.allowMultiAnswer.click();
     }
-    const postBtn = this.selector.polls.modal.button.post
-      .or(this.page.locator('button:has-text("Post"), button:has-text("Create")'))
-      .first();
-    await postBtn.click({ force: true });
+    const hasDedicatedPostBtn = await this.selector.polls.modal.button.post
+      .isVisible({ timeout: 2000 })
+      .catch(() => false);
+    const postBtn = hasDedicatedPostBtn
+      ? this.selector.polls.modal.button.post.first()
+      : this.page.locator('button:has-text("Post"), button:has-text("Create")').last();
+    await expect(postBtn).toBeEnabled({ timeout: 5000 });
+    await postBtn.click();
     const isModalHidden = await this.selector.polls.modal.input.question
       .waitFor({ state: 'hidden', timeout: 4000 })
       .then(() => true)
