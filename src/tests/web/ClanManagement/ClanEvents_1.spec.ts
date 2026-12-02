@@ -35,6 +35,7 @@ test.describe('Clan Management - Clan Events Lifecycle, RSVP, Share & Validation
     if (await channelItem.isVisible({ timeout: 3000 }).catch(() => false)) {
       await channelItem.click().catch(() => {});
     }
+    await new ClanPage(page).closeAllModals().catch(() => {});
   });
 
   test.afterEach(async ({ page }) => {

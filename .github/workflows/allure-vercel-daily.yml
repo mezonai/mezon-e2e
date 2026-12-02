@@ -505,7 +505,7 @@ jobs:
           DEV_HOST_IP=172.16.100.198
           DEV_MMN_HOST_IP=172.16.100.180
           SFU_HOST_IP=172.16.100.198
-          WORKERS=3
+          WORKERS=2
           CI=true
           RUN_PHASE=$RUN_PHASE
           SKIP_INLINE_REPORTER_END=true
@@ -785,7 +785,7 @@ jobs:
       #     --reporter=list keeps cleanup entries out of the Allure report.
       # -----------------------------------------------------------------------
       - name: Run cleanup tests
-        if: always() && steps.phase.outputs.phase == 'multi'
+        if: always() && (steps.phase.outputs.phase == 'web' || steps.phase.outputs.phase == 'multi')
         timeout-minutes: 240
         continue-on-error: true
         run: npx playwright test --project cleanup --reporter=list
