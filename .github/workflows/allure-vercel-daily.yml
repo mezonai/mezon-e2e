@@ -408,29 +408,30 @@ jobs:
 
           echo "dev-mezon.nccsoft.vn is accessible"
 
-          echo "=== Checking dev-mezon API (port 7350) ==="
-          API_HTTP_CODE=$(curl \
-            -k \
-            -sS \
-            -4 \
-            --resolve "dev-mezon.nccsoft.vn:7350:$DEV_HOST_IP" \
-            -o /dev/null \
-            -w "%{http_code}" \
-            --connect-timeout 10 \
-            --max-time 20 \
-            https://dev-mezon.nccsoft.vn:7350/) || {
-              echo "::error::Cannot connect to dev-mezon API on port 7350"
-              exit 1
-            }
-
-          echo "API HTTP status: $API_HTTP_CODE"
-
-          if [[ "$API_HTTP_CODE" == "000" ]]; then
-            echo "::error::dev-mezon API did not return an HTTP response"
-            exit 1
-          fi
-
-          echo "dev-mezon API is reachable"
+          # Temporarily skip port 7350 API pre-flight check (dev-mezon routes API via 443/7305)
+          # echo "=== Checking dev-mezon API (port 7350) ==="
+          # API_HTTP_CODE=$(curl \
+          #   -k \
+          #   -sS \
+          #   -4 \
+          #   --resolve "dev-mezon.nccsoft.vn:7350:$DEV_HOST_IP" \
+          #   -o /dev/null \
+          #   -w "%{http_code}" \
+          #   --connect-timeout 10 \
+          #   --max-time 20 \
+          #   https://dev-mezon.nccsoft.vn:7350/) || {
+          #     echo "::error::Cannot connect to dev-mezon API on port 7350"
+          #     exit 1
+          #   }
+          #
+          # echo "API HTTP status: $API_HTTP_CODE"
+          #
+          # if [[ "$API_HTTP_CODE" == "000" ]]; then
+          #   echo "::error::dev-mezon API did not return an HTTP response"
+          #   exit 1
+          # fi
+          #
+          # echo "dev-mezon API is reachable"
 
           echo "=== Checking dev-mezon WebSocket (port 4433) ==="
           SOCKET_HTTP_CODE=""

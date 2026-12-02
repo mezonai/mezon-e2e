@@ -199,7 +199,8 @@ export default class ProfileSelector {
     profileStatus: {
       triggerButton: this.page
         .locator(generateE2eSelector('short_profile.action.button.base'))
-        .or(this.page.locator('[data-e2e*="profile_status"], [data-e2e*="footer_profile"]')),
+        .or(this.page.locator('[data-e2e="user_setting-profile-user_status"]'))
+        .first(),
       statusButton: this.page
         .locator(generateE2eSelector('short_profile.action.button.status'))
         .or(this.page.locator('div[role="menuitem"], li, button, [data-e2e*="status"]')),
