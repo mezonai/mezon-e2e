@@ -328,30 +328,32 @@ export class AuthHelper {
   static async prepareBeforeTest(
     page: Page,
     clanUrl: string,
-    credentials: LocalStorageCredentials
+    credentials: LocalStorageCredentials,
+    options: { skipReadyCheck?: boolean } = {}
   ) {
     await AuthHelper.setAuthForSuite(page, credentials);
+    let navigated = false;
     if (page.url() !== clanUrl && !page.url().includes(clanUrl)) {
       await page.goto(clanUrl, { waitUntil: 'domcontentloaded' });
+      navigated = true;
     }
-    await new LoginPage(page).waitForAuthenticatedAppReady();
+    if (!options.skipReadyCheck || navigated) {
+      await new LoginPage(page).waitForAuthenticatedAppReady();
+    }
     if (clanUrl && clanUrl.includes('/clans/') && !page.url().includes('/clans/')) {
       await page.goto(clanUrl, { waitUntil: 'domcontentloaded' });
     }
 
     const clanSelector = new ClanSelector(page);
     try {
-      const goToFriendBtn = page.locator('button:has-text("Go to Friend Page")').first();
-      if (await goToFriendBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
-        await goToFriendBtn.click({ force: true });
-        await page.waitForTimeout(500);
-        console.log('Dismissed Internal error modal via Go to Friend Page');
-      } else if (await clanSelector.permissionModal.isVisible(1500)) {
-        const dismissBtn = clanSelector.permissionModal.cancel
-          .or(page.locator('button:has-text("Go to Friend Page"), button:has-text("Cancel")'))
-          .first();
+      const dismissBtn = page
+        .locator('button:has-text("Go to Friend Page")')
+        .or(clanSelector.permissionModal.cancel)
+        .or(page.locator('button:has-text("Cancel")'))
+        .first();
+      if (await dismissBtn.isVisible({ timeout: 300 }).catch(() => false)) {
         await dismissBtn.click({ force: true });
-        console.log('Closed permission/error modal');
+        console.log('Dismissed modal before test');
       }
     } catch {
       // Ignored if modal does not appear

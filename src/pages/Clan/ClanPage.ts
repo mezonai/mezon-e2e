@@ -2622,9 +2622,8 @@ export class ClanPage extends BasePage {
     await expect(emojiSearchInput).toBeVisible({ timeout: 5000 });
     await emojiSearchInput.fill(uploadedEmojiName);
 
-    const emojiItem = this.page
-      .locator('div[class*="grid"] img, div[class*="flex-1"] img, [role="grid"] img')
-      .or(emojiSearchInput.locator('xpath=following::div[contains(@class, "grid")]//img'))
+    const emojiItem = emojiSearchInput
+      .locator('xpath=following::div[contains(@class, "grid")]//img')
       .or(emojiSearchInput.locator('xpath=following::img[2]'))
       .first();
     await expect(emojiItem).toBeVisible({ timeout: 10000 });
@@ -2649,9 +2648,8 @@ export class ClanPage extends BasePage {
     await expect(stickerSearchInput).toBeVisible({ timeout: 5000 });
     await stickerSearchInput.fill(uploadedStickerName);
 
-    const stickerItem = this.page
-      .locator('div[class*="grid"] img, div[class*="flex-1"] img, [role="grid"] img')
-      .or(stickerSearchInput.locator('xpath=following::div[contains(@class, "grid")]//img'))
+    const stickerItem = stickerSearchInput
+      .locator('xpath=following::div[contains(@class, "grid")]//img')
       .or(stickerSearchInput.locator('xpath=following::img[2]'))
       .first();
     await expect(stickerItem).toBeVisible({ timeout: 10000 });

@@ -34,8 +34,8 @@ export async function setupDualUser(
     await page.waitForTimeout(options.delayBeforeMs);
   }
 
-  const credentials = await AuthHelper.setupAuthWithEmailPassword(page, account);
-  await AuthHelper.prepareBeforeTest(page, url, credentials);
+  const credentials = await AuthHelper.setupAuthWithEmailPassword(page, account, url);
+  await AuthHelper.prepareBeforeTest(page, url, credentials, { skipReadyCheck: true });
 }
 
 export async function setupDualUsersSequentially(
