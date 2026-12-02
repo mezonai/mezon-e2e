@@ -398,7 +398,14 @@ export class FriendPage extends BasePage {
   async createDM(username: string) {
     const friendItem = await this.friendExistsInTab(username, 'all');
     await friendItem.waitFor({ state: 'visible' });
-    await friendItem.click();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await friendItem.click();
+      const navigated = await this.page
+        .waitForURL(/\/chat\/direct\/message\//, { timeout: 3000 })
+        .then(() => true)
+        .catch(() => false);
+      if (navigated) return;
+    }
     await this.page.waitForTimeout(500);
   }
 

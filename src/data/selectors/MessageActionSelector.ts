@@ -8,7 +8,7 @@ export default class MessageActionSelector {
 
   constructor(private readonly page: Page) {}
 
-  readonly pin = this.items.filter({ hasText: 'Pin message' });
+  readonly pin = this.items.filter({ hasText: /Pin message/i });
   readonly unpin = this.items.filter({ hasText: 'Unpin Message' });
   readonly addToInbox = this.items.filter({ hasText: 'Add To Inbox' });
   readonly markUnread = this.items.filter({ hasText: 'Mark Unread' });
