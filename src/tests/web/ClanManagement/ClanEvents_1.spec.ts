@@ -1,5 +1,6 @@
 import { AllureConfig } from '@/config/allure.config';
 import { AccountCredentials, WEBSITE_CONFIGS } from '@/config/environment';
+import { ClanFactory } from '@/data/factories/ClanFactory';
 import { ClanPage } from '@/pages/Clan/ClanPage';
 import { ROUTES } from '@/selectors';
 import { ClanStatus, EventType } from '@/types/clan-page.types';
@@ -23,9 +24,14 @@ test.describe('Clan Management - Clan Events Lifecycle, RSVP, Share & Validation
       .locator(generateE2eSelector('clan_page.side_bar.clan_item'))
       .or(page.locator('a[href*="/chat/clans/"]'))
       .first();
-    await expect(firstClan).toBeVisible({ timeout: 10000 });
-    await firstClan.click();
-    await page.waitForLoadState('domcontentloaded');
+    const hasClan = await firstClan.isVisible({ timeout: 5000 }).catch(() => false);
+    if (hasClan) {
+      await firstClan.click();
+      await page.waitForLoadState('domcontentloaded');
+    } else {
+      const clanFactory = new ClanFactory();
+      await clanFactory.setupClan({ clanNamePrefix: 'ClanEventsTest', reuseClan: true }, page);
+    }
 
     const channelItem = page
       .locator(

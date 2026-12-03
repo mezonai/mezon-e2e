@@ -1403,11 +1403,7 @@ export class MessageTestHelpers extends MessageContentHelpers {
     const messages = this.selector.messages.first();
     await messages.click({ button: 'right' });
     const forwardBtn = this.selector.forwardAllMessagesButton
-      .or(
-        this.page
-          .locator('div[role="menuitem"], button')
-          .filter({ hasText: /Forward (All|Message)/i })
-      )
+      .or(this.page.locator('div[role="menuitem"], button').filter({ hasText: /Forward All/i }))
       .first();
     await expect(forwardBtn).toBeVisible({ timeout: 5000 });
     await forwardBtn.click();

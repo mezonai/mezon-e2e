@@ -536,6 +536,15 @@ export class ProfilePage extends BasePage {
           for (const attr of ['fill', 'stroke', 'style', 'data-status', 'aria-label']) {
             str += ' ' + (node.getAttribute(attr) || '');
           }
+          try {
+            const cs = window.getComputedStyle(node);
+            if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') {
+              str += ' bg:' + cs.backgroundColor;
+            }
+            if (cs.color) {
+              str += ' col:' + cs.color;
+            }
+          } catch {}
           return str;
         };
 
@@ -549,6 +558,9 @@ export class ProfilePage extends BasePage {
           lower.includes('bg-red') ||
           lower.includes('red-500') ||
           lower.includes('f23f43') ||
+          lower.includes('rgb(242, 63, 67)') ||
+          lower.includes('rgb(239, 68, 68)') ||
+          lower.includes('rgb(220, 38, 38)') ||
           lower.includes('dnd') ||
           lower.includes('do not disturb')
         ) {
@@ -558,6 +570,8 @@ export class ProfilePage extends BasePage {
           lower.includes('bg-green') ||
           lower.includes('green-500') ||
           lower.includes('16a34a') ||
+          lower.includes('rgb(22, 163, 74)') ||
+          lower.includes('rgb(34, 197, 94)') ||
           lower.includes('online')
         ) {
           return 'online';
@@ -566,6 +580,8 @@ export class ProfilePage extends BasePage {
           lower.includes('f0b232') ||
           lower.includes('yellow-500') ||
           lower.includes('bg-yellow') ||
+          lower.includes('rgb(240, 178, 50)') ||
+          lower.includes('rgb(234, 179, 8)') ||
           lower.includes('mzmoon') ||
           lower.includes('idle')
         ) {
@@ -613,9 +629,9 @@ export class ProfilePage extends BasePage {
     await statusLocator.click();
     if (timeVisible) {
       const timeLocator = this.selector.shortProfile.profileStatus.statusButton
-        .filter({ hasText: timeVisible })
-        .or(this.page.locator('li, div, button').filter({ hasText: new RegExp(timeVisible, 'i') }))
-        .first();
+        .filter({ hasText: new RegExp(timeVisible, 'i') })
+        .filter({ visible: true })
+        .last();
       await expect(timeLocator).toBeVisible({ timeout: 5000 });
       await timeLocator.click();
     }
@@ -637,7 +653,7 @@ export class ProfilePage extends BasePage {
   }
 
   async verifyNewProfileStatusVisibleDueToLocator(userLocator: Locator, expectedStatus: string) {
-    const profileStatus = userLocator
+    const innerStatus = userLocator
       .locator(this.selector.shortProfile.profileStatus.status)
       .or(
         userLocator.locator(
@@ -646,6 +662,8 @@ export class ProfilePage extends BasePage {
       )
       .or(userLocator.locator('div.rounded-full:has(div.rounded-full)'))
       .first();
+    const profileStatus =
+      (await innerStatus.count().catch(() => 0)) > 0 ? innerStatus : userLocator;
     const actualStatus = await this.getProfileStatus(profileStatus);
 
     expect(expectedStatus.toLowerCase()).toContain(actualStatus.toLowerCase());

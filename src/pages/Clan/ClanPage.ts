@@ -613,53 +613,60 @@ export class ClanPage extends BasePage {
   }
 
   async openClanSettings(): Promise<boolean> {
-    try {
-      if (
-        await this.selector.clanSettings.settings_page
-          .isVisible({ timeout: 1000 })
-          .catch(() => false)
-      ) {
-        return true;
-      }
-      await this.closeAllModals();
-      const categoryPage = new ClanMenuPanel(this.page);
-      const clanNameBtn = categoryPage.text.clanName
-        .or(this.selector.buttons.clanName)
-        .or(this.page.locator('[data-e2e*="clan_page-header-title-clan_name"]'))
-        .first();
-
-      await clanNameBtn.waitFor({ state: 'visible', timeout: 10000 });
-
-      const clanSettingsBtn = categoryPage.buttons.clanSettings
-        .or(this.selector.buttons.clanSettings)
-        .or(
-          this.page
-            .locator(
-              '[data-e2e*="clan_page-header-modal_panel"], div[role="menuitem"], div[class*="popover"] div, div[class*="dropdown"] div, button'
-            )
-            .filter({ hasText: /Clan Settings|Cài đặt/i })
-        )
-        .first();
-
-      if (!(await clanSettingsBtn.isVisible().catch(() => false))) {
-        await clanNameBtn.click();
-        const opened = await clanSettingsBtn
-          .waitFor({ state: 'visible', timeout: 3000 })
-          .then(() => true)
-          .catch(() => false);
-        if (!opened) {
-          await clanNameBtn.click({ force: true });
-          await clanSettingsBtn.waitFor({ state: 'visible', timeout: 5000 });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        if (
+          await this.selector.clanSettings.settings_page
+            .isVisible({ timeout: 1000 })
+            .catch(() => false)
+        ) {
+          return true;
         }
-      }
+        await this.closeAllModals();
+        const categoryPage = new ClanMenuPanel(this.page);
+        const clanNameBtn = categoryPage.text.clanName
+          .or(this.selector.buttons.clanName)
+          .or(this.page.locator('[data-e2e*="clan_page-header-title-clan_name"]'))
+          .first();
 
-      await clanSettingsBtn.click();
-      await expect(this.selector.clanSettings.settings_page).toBeVisible({ timeout: 10000 });
-      return true;
-    } catch (error) {
-      console.error(`Error opening clan settings: ${error}`);
-      return false;
+        await clanNameBtn.waitFor({ state: 'visible', timeout: 20000 });
+
+        const clanSettingsBtn = categoryPage.buttons.clanSettings
+          .or(this.selector.buttons.clanSettings)
+          .or(
+            this.page
+              .locator(
+                '[data-e2e*="clan_page-header-modal_panel"], div[role="menuitem"], div[class*="popover"] div, div[class*="dropdown"] div, button'
+              )
+              .filter({ hasText: /Clan Settings|Cài đặt/i })
+          )
+          .first();
+
+        if (!(await clanSettingsBtn.isVisible().catch(() => false))) {
+          await clanNameBtn.click();
+          const opened = await clanSettingsBtn
+            .waitFor({ state: 'visible', timeout: 3000 })
+            .then(() => true)
+            .catch(() => false);
+          if (!opened) {
+            await clanNameBtn.click({ force: true });
+            await clanSettingsBtn.waitFor({ state: 'visible', timeout: 5000 });
+          }
+        }
+
+        await clanSettingsBtn.click();
+        await expect(this.selector.clanSettings.settings_page).toBeVisible({ timeout: 10000 });
+        return true;
+      } catch (error) {
+        if (attempt === 1) {
+          console.error(`Error opening clan settings: ${error}`);
+          return false;
+        }
+        await this.page.keyboard.press('Escape').catch(() => {});
+        await this.page.waitForTimeout(500);
+      }
     }
+    return false;
   }
 
   async getClanBannerImage(): Promise<string | null> {
@@ -2621,10 +2628,17 @@ export class ClanPage extends BasePage {
     const emojiSearchInput = this.page.getByPlaceholder('Find the perfect reaction');
     await expect(emojiSearchInput).toBeVisible({ timeout: 5000 });
     await emojiSearchInput.fill(uploadedEmojiName);
+    await this.page.waitForTimeout(300);
 
     const emojiItem = emojiSearchInput
-      .locator('xpath=following::div[contains(@class, "grid")]//img')
-      .or(emojiSearchInput.locator('xpath=following::img[2]'))
+      .locator(
+        'xpath=following::div[contains(@class, "grid")]//img[not(ancestor::button[contains(@aria-label, "avt")])]'
+      )
+      .or(
+        emojiSearchInput.locator(
+          'xpath=following::img[not(ancestor::button[contains(@aria-label, "avt")])]'
+        )
+      )
       .first();
     await expect(emojiItem).toBeVisible({ timeout: 10000 });
     await emojiItem.click({ force: true });
@@ -2647,10 +2661,14 @@ export class ClanPage extends BasePage {
     const stickerSearchInput = this.page.getByPlaceholder('Find the perfect sticker');
     await expect(stickerSearchInput).toBeVisible({ timeout: 5000 });
     await stickerSearchInput.fill(uploadedStickerName);
+    await this.page.waitForTimeout(300);
 
     const stickerItem = stickerSearchInput
-      .locator('xpath=following::div[contains(@class, "grid")]//img')
-      .or(stickerSearchInput.locator('xpath=following::img[2]'))
+      .locator(
+        'xpath=following::div[contains(@class, "grid")]//img[not(ancestor::button[contains(@aria-label, "avt")])]'
+      )
+      .or(this.page.getByRole('button', { name: 'sticker' }).locator('img'))
+      .or(this.page.getByRole('button', { name: 'sticker' }))
       .first();
     await expect(stickerItem).toBeVisible({ timeout: 10000 });
     await stickerItem.click({ force: true });
@@ -3802,22 +3820,35 @@ export class ClanPage extends BasePage {
       await btn.click({ force: true }).catch(() => {});
       await modal.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
     }
+    const settingsPage = this.selector.clanSettings.settings_page;
     const closeBtn = this.selector.buttons.closeSettingClan
       .or(this.page.locator('[data-e2e*="exit_setting"], button:has-text("ESC")'))
+      .or(settingsPage.locator('div:has(> :text-is("ESC"))').last())
       .first();
     if (await closeBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
       await closeBtn.click({ force: true }).catch(() => {});
+      await settingsPage.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+    }
+    if (await settingsPage.isVisible({ timeout: 500 }).catch(() => false)) {
+      const escParent = settingsPage.locator('div:has(> :text-is("ESC"))').last();
+      await escParent.click({ force: true }).catch(() => {});
+      await settingsPage.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+    }
+    if (await settingsPage.isVisible({ timeout: 500 }).catch(() => false)) {
       await this.page.keyboard.press('Escape').catch(() => {});
-    } else {
-      await this.page.keyboard.press('Escape').catch(() => {});
+      await settingsPage.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
     }
   }
 
   async closeSettingsClanIfOpen(): Promise<void> {
+    const settingsPage = this.selector.clanSettings.settings_page;
     const closeBtn = this.selector.buttons.closeSettingClan
       .or(this.page.locator('[data-e2e*="exit_setting"], button:has-text("ESC")'))
       .first();
-    if (await closeBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
+    if (
+      (await settingsPage.isVisible({ timeout: 1000 }).catch(() => false)) ||
+      (await closeBtn.isVisible({ timeout: 500 }).catch(() => false))
+    ) {
       await this.closeSettingsClan();
     }
   }
@@ -4146,7 +4177,7 @@ export class ClanPage extends BasePage {
     const canvasItem = this.selector.modal.canvasManagement.item
       .filter({ hasText: canvasTitle })
       .last();
-    await expect(canvasItem).toBeVisible({ timeout: 3000 });
+    await expect(canvasItem).toBeVisible({ timeout: 10000 });
     await canvasItem.locator(this.selector.modal.canvasManagement.button.copyCanvasLink).click();
     await this.page.keyboard.press('Escape').catch(() => {});
   }

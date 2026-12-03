@@ -21,7 +21,15 @@ test.describe('Direct Messages - Invoice Status, Conversation Pins, and Group Ca
   const VERIFY_PINNED_CONVERSATION_STEP = 'Verify pinned conversation is visible on pin list';
   const clanFactory = new ClanFactory();
   const credentials: MezonCredentials = AccountCredentials.account3;
-  const [userNameA] = getUsernamesFromEmails([credentials.email]);
+  const getActiveUsername = () =>
+    getUsernamesFromEmails([TestSuiteHelper.getWorkerCredentials(credentials).email])[0];
+  const getPeerUsername = () => {
+    const active = getActiveUsername();
+    const candidate = getUsernamesFromEmails([AccountCredentials.account4.email])[0];
+    return candidate === active
+      ? getUsernamesFromEmails([AccountCredentials.account1.email])[0]
+      : candidate;
+  };
 
   test.beforeAll(async ({ browser }) => {
     await TestSuiteHelper.setupBeforeAll({
@@ -117,6 +125,7 @@ test.describe('Direct Messages - Invoice Status, Conversation Pins, and Group Ca
       expect(isInVoiceChannel).toBe(true);
     });
 
+    const userNameA = getActiveUsername();
     await AllureReporter.step(`Open DM conversation with current user: ${userNameA}`, async () => {
       await messagePage.openSearchModalbyPressCtrlK();
       await messageHelper.openDMByNameOnsearchModal(userNameA);
@@ -153,8 +162,7 @@ test.describe('Direct Messages - Invoice Status, Conversation Pins, and Group Ca
     const friendPage = new FriendPage(page);
     const messagePage = new MessagePage(page);
     const messageHelpers = new MessageTestHelpers(page);
-    const account = AccountCredentials['account3'];
-    const [userNameB] = getUsernamesFromEmails([account.email]);
+    const userNameB = getPeerUsername();
 
     await AllureReporter.step('Add friend with a user and create dm', async () => {
       await friendPage.gotoFriendsPage();
@@ -193,8 +201,7 @@ test.describe('Direct Messages - Invoice Status, Conversation Pins, and Group Ca
     const friendPage = new FriendPage(page);
     const messagePage = new MessagePage(page);
     const messageHelpers = new MessageTestHelpers(page);
-    const account = AccountCredentials['account3'];
-    const [userNameB] = getUsernamesFromEmails([account.email]);
+    const userNameB = getPeerUsername();
 
     await AllureReporter.step('Add friend with a user and create dm', async () => {
       await friendPage.gotoFriendsPage();
