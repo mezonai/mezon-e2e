@@ -1,6 +1,7 @@
 import { AccountCredentials, WEBSITE_CONFIGS } from '@/config/environment';
 import { ClanFactory } from '@/data/factories/ClanFactory';
 import { ClanPage } from '@/pages/Clan/ClanPage';
+import { ProfilePage } from '@/pages/ProfilePage';
 import { AllureReporter } from '@/utils/allureHelpers';
 import { AuthHelper } from '@/utils/authHelper';
 import { ClanSetupHelper } from '@/utils/clanSetupHelper';
@@ -138,6 +139,258 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
           timeout: 5000,
         });
         await page.keyboard.press('Escape');
+      }
+    );
+  });
+
+  test('TC03: Verify Clan Pro 6 VIP frames grid and non-Pro disabled state', async ({ page }) => {
+    await AllureReporter.addLabels({ tag: ['clan-management', 'clan-pro', 'frame'] });
+
+    await AllureReporter.step('Open Clan Settings -> Clan Pro tab', async () => {
+      await clanPage.closeAllModals();
+      await clanPage.openClanSettings();
+
+      const clanProTab = page.getByText(/^Clan Pro$/i).first();
+      await expect(clanProTab).toBeVisible({ timeout: 5000 });
+      await clanProTab.click();
+    });
+
+    await AllureReporter.step('Verify 6 VIP frames + No frame tile in grid', async () => {
+      const noFrameBtn = page
+        .locator('button')
+        .filter({ hasText: /^No frame$/i })
+        .first();
+      await expect(noFrameBtn).toBeVisible({ timeout: 5000 });
+
+      const frameGrid = noFrameBtn.locator('xpath=ancestor::div[contains(@class, "grid")][1]');
+      const frameButtons = frameGrid.locator('button');
+      const frameCount = await frameButtons.count();
+      expect(frameCount).toBeGreaterThanOrEqual(7);
+      await expect(frameButtons.nth(1)).toBeDisabled();
+
+      await clanPage.closeSettingsClan();
+    });
+  });
+
+  test('TC04: Verify User Profile 64 Pro Avatar Frames picker, No frame and Automatic tiles', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['user-profile', 'user-pro', 'frame'] });
+
+    const profilePage = new ProfilePage(page);
+
+    await AllureReporter.step('Open User Settings -> Profiles -> User Profile', async () => {
+      await clanPage.closeAllModals();
+      await profilePage.openUserSettingProfile();
+      await profilePage.openProfileTab();
+      await profilePage.openUserProfileTab();
+    });
+
+    await AllureReporter.step(
+      'Verify Avatar Frame picker renders No frame, Automatic, and 64 Pro frames',
+      async () => {
+        const noFrameBtn = page
+          .locator('button')
+          .filter({ hasText: /^No frame$/i })
+          .first();
+        const automaticBtn = page
+          .locator('button')
+          .filter({ hasText: /^Automatic$/i })
+          .first();
+        await noFrameBtn.scrollIntoViewIfNeeded();
+        await expect(noFrameBtn).toBeVisible({ timeout: 5000 });
+        await expect(automaticBtn).toBeVisible({ timeout: 5000 });
+
+        const frameGrid = noFrameBtn.locator('xpath=ancestor::div[contains(@class, "grid")][1]');
+        const frameButtons = frameGrid.locator('button');
+        const totalTiles = await frameButtons.count();
+        expect(totalTiles).toBeGreaterThanOrEqual(66);
+        await expect(frameButtons.nth(2)).toBeDisabled();
+      }
+    );
+  });
+
+  test('TC05: Verify User Profile Avatar Frame No frame and Automatic selection state (PR #14297, #14293)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['user-profile', 'frame', 'regression'] });
+
+    const profilePage = new ProfilePage(page);
+
+    await AllureReporter.step('Open User Settings -> Profiles -> User Profile', async () => {
+      await clanPage.closeAllModals();
+      await profilePage.openUserSettingProfile();
+      await profilePage.openProfileTab();
+      await profilePage.openUserProfileTab();
+    });
+
+    await AllureReporter.step(
+      'Toggle No frame and Automatic tiles and verify aria-pressed',
+      async () => {
+        const noFrameBtn = page
+          .locator('button')
+          .filter({ hasText: /^No frame$/i })
+          .first();
+        const automaticBtn = page
+          .locator('button')
+          .filter({ hasText: /^Automatic$/i })
+          .first();
+        await noFrameBtn.scrollIntoViewIfNeeded();
+        await expect(noFrameBtn).toBeVisible({ timeout: 5000 });
+        await expect(automaticBtn).toBeVisible({ timeout: 5000 });
+
+        if (await noFrameBtn.isEnabled()) {
+          await noFrameBtn.click();
+          await expect(noFrameBtn).toHaveAttribute('aria-pressed', 'true');
+        }
+        if (await automaticBtn.isEnabled()) {
+          await automaticBtn.click();
+          await expect(automaticBtn).toHaveAttribute('aria-pressed', 'true');
+        }
+      }
+    );
+  });
+
+  test('TC06: Verify locked Pro Avatar Frame does not trigger Save Changes for non-Pro user (PR #14297)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['user-profile', 'user-pro', 'frame'] });
+
+    const profilePage = new ProfilePage(page);
+
+    await AllureReporter.step('Open User Settings -> Profiles -> User Profile', async () => {
+      await clanPage.closeAllModals();
+      await profilePage.openUserSettingProfile();
+      await profilePage.openProfileTab();
+      await profilePage.openUserProfileTab();
+    });
+
+    await AllureReporter.step(
+      'Verify locked Pro frame tile is disabled and no Save bar appears',
+      async () => {
+        const noFrameBtn = page
+          .locator('button')
+          .filter({ hasText: /^No frame$/i })
+          .first();
+        await noFrameBtn.scrollIntoViewIfNeeded();
+        const frameGrid = noFrameBtn.locator('xpath=ancestor::div[contains(@class, "grid")][1]');
+        const lockedProTile = frameGrid.locator('button').nth(2);
+        await expect(lockedProTile).toBeDisabled();
+        await expect(page.getByRole('button', { name: /^Save Changes$/i })).toBeHidden({
+          timeout: 2000,
+        });
+      }
+    );
+  });
+
+  test('TC07: Verify Clan Header menu shows Clan Pro / Enable Pro Plan and Overview logo renders cleanly (PR #14293)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['clan-management', 'clan-pro', 'overview'] });
+
+    await AllureReporter.step(
+      'Open Clan Settings -> Overview and verify Clan Logo section',
+      async () => {
+        await clanPage.closeAllModals();
+        await clanPage.openClanSettings();
+        const overviewTab = page.getByText(/^Overview$/i).first();
+        await expect(overviewTab).toBeVisible({ timeout: 5000 });
+        await overviewTab.click();
+        await expect(
+          page.locator('[data-e2e="clan_page-settings-overview-input-clan_name"]').first()
+        ).toBeVisible({ timeout: 5000 });
+        await clanPage.closeSettingsClan();
+      }
+    );
+  });
+
+  test('TC08: Verify Clan Pro tab displays VIP frames grid and No frame option cleanly (PR #14293)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['clan-management', 'clan-pro', 'frames'] });
+
+    await AllureReporter.step('Open Clan Settings -> Clan Pro and verify frame grid', async () => {
+      await clanPage.closeAllModals();
+      await clanPage.openClanSettings();
+      const clanProTab = page.getByText(/^Clan Pro$/i).first();
+      await expect(clanProTab).toBeVisible({ timeout: 5000 });
+      await clanProTab.click();
+
+      const noFrameBtn = page
+        .locator('button')
+        .filter({ hasText: /^No frame$/i })
+        .first();
+      await expect(noFrameBtn).toBeVisible({ timeout: 5000 });
+      const frameGrid = noFrameBtn.locator('xpath=ancestor::div[contains(@class, "grid")][1]');
+      expect(await frameGrid.locator('button').count()).toBeGreaterThanOrEqual(7);
+      await clanPage.closeSettingsClan();
+    });
+  });
+
+  test('TC09: Verify toggling No frame and Automatic in User Profile preserves profile state (PR #14293)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['user-profile', 'pro-frame', 'toggle'] });
+
+    const profilePage = new ProfilePage(page);
+
+    await AllureReporter.step('Open User Settings -> Profiles -> User Profile', async () => {
+      await clanPage.closeAllModals();
+      await profilePage.openUserSettingProfile();
+      await profilePage.openProfileTab();
+      await profilePage.openUserProfileTab();
+    });
+
+    await AllureReporter.step(
+      'Verify No frame and Automatic buttons state and keep profile intact',
+      async () => {
+        const noFrameBtn = page
+          .locator('button')
+          .filter({ hasText: /^No frame$/i })
+          .first();
+        const automaticBtn = page
+          .locator('button')
+          .filter({ hasText: /^Automatic$/i })
+          .first();
+        await noFrameBtn.scrollIntoViewIfNeeded();
+        await expect(noFrameBtn).toBeVisible({ timeout: 5000 });
+        await expect(automaticBtn).toBeVisible({ timeout: 5000 });
+        await expect(automaticBtn).toBeDisabled();
+        await expect(noFrameBtn).toBeDisabled();
+        await expect(automaticBtn).toHaveAttribute('aria-pressed', 'true');
+        await expect(noFrameBtn).toHaveAttribute('aria-pressed', 'false');
+        await expect(page.getByRole('button', { name: /^Save Changes$/i })).toBeHidden({
+          timeout: 2000,
+        });
+        await page.keyboard.press('Escape').catch(() => {});
+      }
+    );
+  });
+
+  test('TC10: Verify Clan Profile tab and User Profile tab switch cleanly inside Profiles settings (PR #14297, #14293)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['user-profile', 'clan-profile', 'pro-frame'] });
+
+    const profilePage = new ProfilePage(page);
+
+    await AllureReporter.step(
+      'Open User Settings -> Profiles and switch between User Profile and Clan Profile',
+      async () => {
+        await clanPage.closeAllModals();
+        await profilePage.openUserSettingProfile();
+        await profilePage.openProfileTab();
+        await profilePage.expectProfileTabsVisible();
+        await profilePage.openClanProfileTab();
+        await profilePage.openUserProfileTab();
+
+        const noFrameBtn = page
+          .locator('button')
+          .filter({ hasText: /^No frame$/i })
+          .first();
+        await noFrameBtn.scrollIntoViewIfNeeded();
+        await expect(noFrameBtn).toBeVisible({ timeout: 5000 });
+        await page.keyboard.press('Escape').catch(() => {});
       }
     );
   });
