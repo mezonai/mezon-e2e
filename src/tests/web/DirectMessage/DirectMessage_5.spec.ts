@@ -138,7 +138,12 @@ test.describe('Direct Messages - Search Filter and Group Member List Toggle', ()
       if ((await dmItems.count()) > 0) {
         await dmItems.first().click();
         await page.waitForTimeout(500);
+      } else {
+        await messagePage.createDM();
       }
+      const mentionInput = page.locator(generateE2eSelector('mention.input')).first();
+      await mentionInput.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
+      await mentionInput.click().catch(() => {});
     });
 
     await AllureReporter.step('Trigger Buzz modal via Control+g and verify visible', async () => {

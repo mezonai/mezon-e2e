@@ -36,6 +36,7 @@ test.describe('Thread Messages - Create Threads and Prevent Nested Threads', () 
       const clanPage = new ClanPage(page);
       const publicChannelName = `public-channel-${generateRandomString(5)}`;
       await clanPage.createNewChannel(ChannelType.TEXT, publicChannelName);
+      await clanPage.openChannelByName(publicChannelName);
     });
   });
 

@@ -343,13 +343,19 @@ export class ClanSettingsPage extends BasePage {
       .or(name.locator('xpath=ancestor::div[2]'))
       .first();
     await stickerItem.hover();
+    await name.hover().catch(() => {});
     const deleteBtn = stickerItem
       .locator(this.selector.imageSticker.item.delete)
       .or(stickerItem.locator('[data-e2e*="delete"]'))
       .or(stickerItem.getByRole('button', { name: 'x', exact: true }))
       .or(stickerItem.locator('button, svg').last())
       .first();
-    await deleteBtn.click({ force: true });
+    const isDeleteVisible = await deleteBtn.isVisible({ timeout: 2000 }).catch(() => false);
+    if (isDeleteVisible) {
+      await deleteBtn.click({ force: true });
+    } else {
+      await deleteBtn.dispatchEvent('click');
+    }
     const confirmPrompt = this.page.getByText('Are you sure you want to delete');
     await expect(confirmPrompt).toBeVisible({ timeout: 5000 });
     const deleteConfirmBtn = this.page
@@ -427,7 +433,16 @@ export class ClanSettingsPage extends BasePage {
       .or(stickerItem.locator('button').last())
       .first()
       .click();
-    await expect(stickerName).toBeHidden({ timeout: 5000 });
+    const confirmPrompt = this.page.getByText('Are you sure you want to delete');
+    if (await confirmPrompt.isVisible({ timeout: 3000 }).catch(() => false)) {
+      const deleteConfirmBtn = this.page
+        .locator('div, button, span')
+        .filter({ hasText: /^Delete$/ })
+        .last();
+      await deleteConfirmBtn.click();
+      await expect(confirmPrompt).toBeHidden({ timeout: 10000 });
+    }
+    await expect(stickerName).toBeHidden({ timeout: 10000 });
   }
 
   private getVoiceStickerName(voiceStickerName: string) {

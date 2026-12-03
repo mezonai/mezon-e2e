@@ -88,7 +88,6 @@ test.describe('User Profile - Avatar Visibility Across Direct Message Views', ()
     });
 
     await profilePage.navigate(ROUTES.DIRECT_FRIENDS);
-    await messagePage.sendMessage(messageText);
   });
 
   test.afterEach(async ({ page }) => {

@@ -495,6 +495,10 @@ export class FriendPage extends BasePage {
   }
 
   async getDMByUsername(username: string) {
+    const row = this.selector.dm.items.locator('> *').filter({ hasText: username }).first();
+    if ((await row.count().catch(() => 0)) > 0) {
+      return row;
+    }
     return this.selector.dm.items.filter({ hasText: username }).first();
   }
 

@@ -567,7 +567,17 @@ export class MessagePage extends BasePage {
   }
 
   async pinSpecificMessage(messageItem: Locator) {
+    await expect(messageItem).toBeVisible({ timeout: 10000 });
+    await messageItem.scrollIntoViewIfNeeded().catch(() => {});
     await messageItem.click({ button: 'right' });
+    const isPinVisible = await this.selector.pinMessageButton
+      .isVisible({ timeout: 3000 })
+      .catch(() => false);
+    if (!isPinVisible) {
+      await this.page.keyboard.press('Escape').catch(() => {});
+      await messageItem.click({ button: 'right', force: true });
+    }
+    await expect(this.selector.pinMessageButton).toBeVisible({ timeout: 5000 });
     await this.selector.pinMessageButton.click();
     await this.selector.confirmPinMessageButton.click();
   }

@@ -36,7 +36,7 @@ test.describe('File Uploads - Voice Stickers', () => {
     const auth = await AuthHelper.setupAuthWithEmailPassword(page, credentials);
     await AuthHelper.prepareBeforeTest(page, clanFactory.getClanUrl(), auth);
     await clanFactory.cleanupClan(page);
-    await fileSizeHelpers.cleanupFiles();
+    await fileSizeHelpers?.cleanupFiles();
     await AuthHelper.logout(page);
     await context.close();
   });

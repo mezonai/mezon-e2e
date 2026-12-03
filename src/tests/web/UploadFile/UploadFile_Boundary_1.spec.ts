@@ -1,5 +1,6 @@
 import { AllureConfig } from '@/config/allure.config';
 import { AccountCredentials, WEBSITE_CONFIGS } from '@/config/environment';
+import { ClanFactory } from '@/data/factories/ClanFactory';
 import { ROUTES } from '@/selectors';
 import { AllureReporter } from '@/utils/allureHelpers';
 import { AuthHelper } from '@/utils/authHelper';
@@ -29,9 +30,14 @@ test.describe('Upload File - Boundary Limits, 50MB, Multi-file, Sound Stickers &
       .locator(generateE2eSelector('clan_page.side_bar.clan_item'))
       .or(page.locator('a[href*="/chat/clans/"]'))
       .first();
-    await expect(firstClan).toBeVisible({ timeout: 10000 });
-    await firstClan.click();
-    await page.waitForLoadState('domcontentloaded');
+    const hasClan = await firstClan.isVisible({ timeout: 5000 }).catch(() => false);
+    if (hasClan) {
+      await firstClan.click();
+      await page.waitForLoadState('domcontentloaded');
+    } else {
+      const clanFactory = new ClanFactory();
+      await clanFactory.setupClan({ clanNamePrefix: 'UploadFileTest', reuseClan: true }, page);
+    }
 
     const channelItem = page
       .locator(generateE2eSelector('clan_page.channel_list.item.name'))

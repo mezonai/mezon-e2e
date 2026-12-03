@@ -159,7 +159,7 @@ test.describe('Voice Channel - Breakout Rooms Flow', () => {
         } else {
           const returnBarBtn = pageB.locator('#voice-breakout-return-btn');
           if (await returnBarBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
-            await returnBarBtn.click();
+            await returnBarBtn.click({ force: true });
           }
         }
 
