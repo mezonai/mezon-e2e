@@ -105,6 +105,7 @@ export class DmCallPage {
         { timeout: 20000, message: 'DM call must receive and play remote audio' }
       )
       .toBe(true)
+      .then(() => true)
       .catch(async () => {
         // Fallback: verify active call panel with end button is visible
         await expect(this.endButton).toBeVisible();

@@ -57,7 +57,7 @@ test.describe('Clan Roles - Hierarchy, Administrator Bypass, ACL & Audit Log (TC
     const clanFactory = new ClanFactory();
 
     try {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
+      await clanFactory.setupClan(ClanSetupHelper.configs.clanManagement, pageA);
       await clanPageA.openClanSettings();
 
       const roleName = `SeniorRole_${generateRandomString(4)}`;
@@ -88,7 +88,7 @@ test.describe('Clan Roles - Hierarchy, Administrator Bypass, ACL & Audit Log (TC
     const clanFactory = new ClanFactory();
 
     try {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
+      await clanFactory.setupClan(ClanSetupHelper.configs.clanManagement, pageA);
       await clanPageA.openClanSettings();
 
       // Owner has full Administrator privileges
@@ -118,7 +118,7 @@ test.describe('Clan Roles - Hierarchy, Administrator Bypass, ACL & Audit Log (TC
     const clanFactory = new ClanFactory();
 
     try {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
+      await clanFactory.setupClan(ClanSetupHelper.configs.clanManagement, pageA);
       await clanPageA.clickButtonInvitePeopleFromMenu();
       const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
       await clanPageB.joinClanByUrlInvite(inviteUrl);
@@ -152,7 +152,7 @@ test.describe('Clan Roles - Hierarchy, Administrator Bypass, ACL & Audit Log (TC
     const clanFactory = new ClanFactory();
 
     try {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
+      await clanFactory.setupClan(ClanSetupHelper.configs.clanManagement, pageA);
       await clanPageA.openClanSettings();
 
       const newRole = `AuditRole_${generateRandomString(4)}`;
@@ -186,7 +186,7 @@ test.describe('Clan Roles - Hierarchy, Administrator Bypass, ACL & Audit Log (TC
     const clanFactory = new ClanFactory();
 
     try {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
+      await clanFactory.setupClan(ClanSetupHelper.configs.clanManagement, pageA);
       await clanPageA.openClanSettings();
 
       const origRole = `Orig_${generateRandomString(4)}`;
@@ -222,7 +222,7 @@ test.describe('Clan Roles - Hierarchy, Administrator Bypass, ACL & Audit Log (TC
     const clanFactory = new ClanFactory();
 
     try {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
+      await clanFactory.setupClan(ClanSetupHelper.configs.clanManagement, pageA);
       await clanPageA.clickButtonInvitePeopleFromMenu();
       const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
       await clanPageB.joinClanByUrlInvite(inviteUrl);
@@ -260,7 +260,7 @@ test.describe('Clan Roles - Hierarchy, Administrator Bypass, ACL & Audit Log (TC
     const clanFactory = new ClanFactory();
 
     try {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
+      await clanFactory.setupClan(ClanSetupHelper.configs.clanManagement, pageA);
       const chToDelete = `del-${generateRandomString(5).toLowerCase()}`;
       await clanPageA.createNewChannel(ChannelType.TEXT, chToDelete);
       await clanPageA.openChannelSettings(chToDelete);
@@ -297,7 +297,7 @@ test.describe('Clan Roles - Hierarchy, Administrator Bypass, ACL & Audit Log (TC
     const clanFactory = new ClanFactory();
 
     try {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
+      await clanFactory.setupClan(ClanSetupHelper.configs.clanManagement, pageA);
       await clanPageA.openClanSettings();
       await clanSettingsPageA.openAuditLogTab();
 
@@ -331,7 +331,7 @@ test.describe('Clan Roles - Hierarchy, Administrator Bypass, ACL & Audit Log (TC
     const clanFactory = new ClanFactory();
 
     try {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
+      await clanFactory.setupClan(ClanSetupHelper.configs.clanManagement, pageA);
       await clanPageA.clickButtonInvitePeopleFromMenu();
       const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
       await clanPageB.joinClanByUrlInvite(inviteUrl);
@@ -364,7 +364,7 @@ test.describe('Clan Roles - Hierarchy, Administrator Bypass, ACL & Audit Log (TC
     const clanFactory = new ClanFactory();
 
     try {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
+      await clanFactory.setupClan(ClanSetupHelper.configs.clanManagement, pageA);
       await clanPageA.clickButtonInvitePeopleFromMenu();
       const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
       await clanPageB.joinClanByUrlInvite(inviteUrl);

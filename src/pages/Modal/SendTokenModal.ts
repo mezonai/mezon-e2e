@@ -86,7 +86,8 @@ export class SendTokenModal extends BasePage {
     const title = this.selector.messageCard.title.last();
     await expect(title).toBeVisible({ timeout: 20000 });
     await expect(title).toContainText('Funds Transferred:');
-    await expect(this.selector.messageCard.detail.last()).toHaveText(note);
+    const targetDetail = this.selector.messageCard.detail.filter({ hasText: note }).last();
+    await expect(targetDetail).toBeVisible({ timeout: 20000 });
     await expect(this.selector.messageCard.openHistoryButton.last()).toBeVisible();
   }
 

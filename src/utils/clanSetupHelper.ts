@@ -103,21 +103,25 @@ export class ClanSetupHelper {
     onboarding: ClanSetupHelper.createConfig({
       clanNamePrefix: 'OnboardingTest',
       suiteName: 'Onboarding Guide',
+      reuseClan: false,
     }),
 
     uploadFile: ClanSetupHelper.createConfig({
       clanNamePrefix: 'UploadFileTest',
       suiteName: 'Upload File',
+      reuseClan: false,
     }),
 
     uploadFile2: ClanSetupHelper.createConfig({
       clanNamePrefix: 'UploadFileTest',
       suiteName: 'Upload File - Module 2',
+      reuseClan: false,
     }),
 
     uploadFile3: ClanSetupHelper.createConfig({
       clanNamePrefix: 'UploadFileTest',
       suiteName: 'Upload File - Module 3',
+      reuseClan: false,
     }),
 
     uploadFile4: ClanSetupHelper.createConfig({
