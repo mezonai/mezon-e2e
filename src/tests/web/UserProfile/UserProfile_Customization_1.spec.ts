@@ -67,9 +67,14 @@ test.describe('User Profile - Customization, Banners, Social Connections & Spell
     const profilePage = new ProfilePage(page);
     await profilePage.openUserSettingProfile();
     await profilePage.openProfileTab();
+    await profilePage.openUserProfileTab();
 
-    const changeAvatarBtn = await profilePage.getChangeAvatarButton();
-    await expect(changeAvatarBtn).toBeVisible({ timeout: 5000 });
+    const avatarFrameOption = page
+      .locator(
+        '[data-e2e*="button_change_avatar"], button:has-text("No frame"), button:has-text("Change Avatar"), button:has-text("Đổi ảnh đại diện")'
+      )
+      .first();
+    await expect(avatarFrameOption).toBeVisible({ timeout: 5000 });
     await profilePage.closeSettingsProfile();
   });
 

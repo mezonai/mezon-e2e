@@ -66,6 +66,7 @@ test.describe('Clan Management - Community Vanity URL Length Limit', () => {
     await AllureReporter.step('Open Enable Community modal in Clan Settings', async () => {
       await clanPage.closeAllModals();
       await clanPage.openClanSettings();
+      await clanSettingsPage.openCommunityTab();
       await clanSettingsPage.openEnableCommunityModal();
     });
 

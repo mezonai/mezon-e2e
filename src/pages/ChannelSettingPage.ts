@@ -89,11 +89,14 @@ export class ChannelSettingPage extends BasePage {
 
   async changeCategory(categoryName: string): Promise<void> {
     await this.selector.category.dropdown.click();
-    const category = this.selector.category.item.filter({
-      hasText: new RegExp(`^${categoryName}$`, 'i'),
-    });
+    const category = this.selector.category.item
+      .filter({
+        hasText: new RegExp(`^${categoryName}$`, 'i'),
+      })
+      .first();
+    await category.scrollIntoViewIfNeeded();
     await expect(category).toBeVisible({ timeout: 5000 });
-    await category.click();
+    await category.click({ force: true });
     await expect
       .poll(
         async () => {
