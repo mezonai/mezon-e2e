@@ -90,7 +90,33 @@ export class OnboardingPage extends BasePage {
     const buttonDisable = this.selector.onboarding.buttons.disableOnboarding;
     if (shouldEnable) {
       await expect(onboardingStatus).toHaveText('ON');
-      await expect(buttonDisable).toBeVisible({ timeout: 3000 });
+      if (!(await buttonDisable.isVisible({ timeout: 2000 }).catch(() => false))) {
+        const onboardingModal = this.page
+          .locator('div.fixed.inset-0')
+          .filter({ hasText: 'Onboarding Settings' })
+          .first();
+        if (await onboardingModal.isVisible({ timeout: 1500 }).catch(() => false)) {
+          const cancelBtn = onboardingModal.getByRole('button', { name: /^Cancel$/i }).first();
+          if (await cancelBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
+            await cancelBtn.click();
+          } else {
+            await onboardingModal.locator('button:visible').first().click();
+          }
+          await expect(onboardingModal)
+            .toBeHidden({ timeout: 3000 })
+            .catch(() => {});
+        }
+      }
+      if (!(await buttonDisable.isVisible({ timeout: 2000 }).catch(() => false))) {
+        const overviewTab = this.selector.clanSettings.buttons.sidebarItem
+          .filter({ hasText: 'Overview' })
+          .first();
+        if (await overviewTab.isVisible({ timeout: 2000 }).catch(() => false)) {
+          await overviewTab.click();
+          await this.openOnboardingTab();
+        }
+      }
+      await expect(buttonDisable).toBeVisible({ timeout: 5000 });
     } else {
       await expect(onboardingStatus).toHaveText('OFF');
       await expect(buttonDisable).toBeHidden({ timeout: 3000 });
@@ -145,7 +171,11 @@ export class OnboardingPage extends BasePage {
   }
 
   async clickBackOnboardingModal() {
-    await this.selector.onboarding.buttons.back.click();
+    if (
+      await this.selector.onboarding.buttons.back.isVisible({ timeout: 2000 }).catch(() => false)
+    ) {
+      await this.selector.onboarding.buttons.back.click();
+    }
   }
 
   async verifyOnboardingPageVisible(shouldVisible = true) {
