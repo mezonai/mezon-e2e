@@ -817,7 +817,7 @@ export class MessagePage extends BasePage {
       await lastMsg.click({ button: 'right', force: true });
     }
     await expect(forwardBtn).toBeVisible({ timeout: 5000 });
-    await forwardBtn.click();
+    await forwardBtn.click({ force: true });
     await expect(this.selector.modalForwardMessage).toBeVisible({ timeout: 5000 });
   }
 
@@ -849,9 +849,15 @@ export class MessagePage extends BasePage {
   }
 
   async openSearchModalbyPressCtrlK(): Promise<void> {
-    await this.page.waitForTimeout(1000);
+    await this.page.waitForTimeout(500);
     await this.page.keyboard.press('Control+k');
-    await this.page.waitForTimeout(1000);
+    if (!(await this.selector.searchModal.isVisible({ timeout: 2500 }).catch(() => false))) {
+      await this.page
+        .locator('body')
+        .click({ position: { x: 10, y: 10 } })
+        .catch(() => {});
+      await this.page.keyboard.press('Control+k');
+    }
     await expect(this.selector.searchModal).toBeVisible({
       timeout: 5000,
     });
