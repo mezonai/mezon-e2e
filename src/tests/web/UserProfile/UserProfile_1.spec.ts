@@ -182,7 +182,7 @@ test.describe('User Profile - Avatar Visibility Across Direct Message Views', ()
       expect(profileHash).toEqual(accountHash);
     });
 
-    test('TC03: Direct Message _ Dual Chat _ Top bar (New Bug MEZON)', async ({ page }) => {
+    test('TC03: Direct Message _ Dual Chat _ Top bar', async ({ page }) => {
       await AllureReporter.addWorkItemLinks({
         parrent_issue: '63364',
       });

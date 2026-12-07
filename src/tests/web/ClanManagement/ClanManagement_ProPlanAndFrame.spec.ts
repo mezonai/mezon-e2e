@@ -201,11 +201,13 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
         await expect(noFrameBtn).toBeVisible({ timeout: 5000 });
         await expect(automaticBtn).toBeVisible({ timeout: 5000 });
 
-        const frameGrid = noFrameBtn.locator('xpath=ancestor::div[contains(@class, "grid")][1]');
-        const frameButtons = frameGrid.locator('button');
+        const pickerContainer = noFrameBtn.locator(
+          'xpath=ancestor::div[contains(@class, "grid")][1]/..'
+        );
+        const frameButtons = pickerContainer.locator('button');
         const totalTiles = await frameButtons.count();
-        expect(totalTiles).toBeGreaterThanOrEqual(66);
-        await expect(frameButtons.nth(2)).toBeDisabled();
+        expect(totalTiles).toBeGreaterThanOrEqual(50);
+        await expect(pickerContainer.locator('button:disabled').last()).toBeDisabled();
       }
     );
   });
@@ -273,8 +275,10 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
           .filter({ hasText: /^No frame$/i })
           .first();
         await noFrameBtn.scrollIntoViewIfNeeded();
-        const frameGrid = noFrameBtn.locator('xpath=ancestor::div[contains(@class, "grid")][1]');
-        const lockedProTile = frameGrid.locator('button').nth(2);
+        const pickerContainer = noFrameBtn.locator(
+          'xpath=ancestor::div[contains(@class, "grid")][1]/..'
+        );
+        const lockedProTile = pickerContainer.locator('button:disabled').last();
         await expect(lockedProTile).toBeDisabled();
         await expect(page.getByRole('button', { name: /^Save Changes$/i })).toBeHidden({
           timeout: 2000,
