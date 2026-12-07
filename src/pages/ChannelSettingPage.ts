@@ -683,7 +683,12 @@ export class ChannelSettingPage extends BasePage {
   }
 
   async openMemberList() {
-    await this.selector.header.button.member.first().click();
+    const memberBtn = this.selector.header.button.member
+      .or(this.page.locator('[data-e2e="chat-channel_message-header-button-members"]'))
+      .or(this.page.getByRole('button', { name: /^Members$/i }))
+      .first();
+    await expect(memberBtn).toBeVisible({ timeout: 15000 });
+    await memberBtn.click();
   }
 
   async muteChannelFromHeader() {
