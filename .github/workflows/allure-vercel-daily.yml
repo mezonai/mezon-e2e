@@ -350,6 +350,12 @@ jobs:
           VPN_USERNAME: ${{ secrets.VPN_USERNAME }}
           VPN_PASSWORD: ${{ secrets.VPN_PASSWORD }}
         run: |
+          EXISTING_ROUTE=$(ip route get "$DEV_HOST_IP" 2>/dev/null || true)
+          if grep -qE 'dev tun[0-9]+' <<< "$EXISTING_ROUTE"; then
+            echo "VPN already connected ($EXISTING_ROUTE) — skipping OpenVPN startup"
+            exit 0
+          fi
+
           # Fail fast if sudo would prompt for a password (that hang is invisible in CI)
           if ! sudo -n true 2>/dev/null; then
             echo "::error::sudo requires a password on this runner — add NOPASSWD rules (/etc/sudoers.d/gha-vpn)"
