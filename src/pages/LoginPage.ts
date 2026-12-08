@@ -169,9 +169,13 @@ export class LoginPage extends BasePage {
         if (attempt === 2) break;
 
         const hasRateLimit = this.authDiagnostics.some(d => d.includes('HTTP 429'));
-        const retryDelayMs = hasRateLimit ? 5000 : 3000;
+        if (hasRateLimit) {
+          console.warn('Login rate-limited (HTTP 429); skipping immediate retry');
+          break;
+        }
+        const retryDelayMs = 3000;
         console.warn(
-          `Login callback failed${hasRateLimit ? ' (HTTP 429 rate limit)' : ''}; waiting ${retryDelayMs}ms before starting one fresh authentication flow`
+          `Login callback failed; waiting ${retryDelayMs}ms before starting one fresh authentication flow`
         );
         await this.page.waitForTimeout(retryDelayMs);
         await this.page.context().clearCookies();

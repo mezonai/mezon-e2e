@@ -13,8 +13,10 @@ type LocalStorageCredentials = Record<string, string> | null;
 const MEZON_DEV_ORIGIN = 'https://dev-mezon.nccsoft.vn';
 const AUTH_DIR = path.resolve('playwright/.auth');
 const WARMUP_ATTEMPTED_FILE = path.join(AUTH_DIR, '.warmup_attempted.json');
+const WARMUP_COOLDOWN_FILE = path.join(AUTH_DIR, '.warmup_cooldown.json');
 const MAX_CACHE_AGE_MINUTES = 60;
 const STALE_LOCK_MS = 120_000;
+const RATE_LIMIT_COOLDOWN_MS = 60_000;
 
 const parsePositiveInt = (value: string | undefined, fallback: number): number => {
   if (value === undefined) return fallback;
@@ -290,6 +292,25 @@ export class AuthHelper {
     } catch {}
   }
 
+  private static isRateLimitCooldownActive(): boolean {
+    try {
+      if (!fs.existsSync(WARMUP_COOLDOWN_FILE)) return false;
+      const data = JSON.parse(fs.readFileSync(WARMUP_COOLDOWN_FILE, 'utf-8'));
+      return typeof data?.until === 'number' && Date.now() < data.until;
+    } catch {
+      return false;
+    }
+  }
+
+  private static setRateLimitCooldown(cooldownMs: number = RATE_LIMIT_COOLDOWN_MS): void {
+    try {
+      if (!fs.existsSync(AUTH_DIR)) {
+        fs.mkdirSync(AUTH_DIR, { recursive: true });
+      }
+      fs.writeFileSync(WARMUP_COOLDOWN_FILE, JSON.stringify({ until: Date.now() + cooldownMs }));
+    } catch {}
+  }
+
   private static async withFileLock<T>(
     lockFilePath: string,
     fn: () => Promise<T>,
@@ -345,12 +366,12 @@ export class AuthHelper {
     accountKey: string,
     credentials: MezonCredentials,
     authFilePath: string = path.join(AUTH_DIR, `${accountKey}.json`)
-  ): Promise<boolean> {
-    if (!browser.isConnected()) return false;
+  ): Promise<{ ok: boolean; rateLimited: boolean }> {
+    if (!browser.isConnected()) return { ok: false, rateLimited: false };
 
     const lockResult = await this.withFileLock(`${authFilePath}.lock`, async () => {
       if (this.isStorageStateValid(authFilePath)) {
-        return true;
+        return { ok: true, rateLimited: false };
       }
 
       let context;
@@ -362,10 +383,13 @@ export class AuthHelper {
         await loginPage.loginWithPassword(credentials.email, credentials.password);
         await context.storageState({ path: authFilePath });
         console.log(`[auth] ✓ Saved storageState for ${accountKey}`);
-        return true;
+        return { ok: true, rateLimited: false };
       } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const rateLimited =
+          message.includes('HTTP 429') || message.includes('Too many verification attempts');
         console.warn(`[auth] ✗ Failed to pre-authenticate ${accountKey}:`, err);
-        return false;
+        return { ok: false, rateLimited };
       } finally {
         if (context) {
           await context.close().catch(() => {});
@@ -373,7 +397,7 @@ export class AuthHelper {
       }
     });
 
-    return Boolean(lockResult.result);
+    return lockResult.result ?? { ok: false, rateLimited: false };
   }
 
   static async warmupAccounts(
@@ -393,7 +417,7 @@ export class AuthHelper {
     }
 
     const maxCount = options.maxCount ?? PREAUTH_ACCOUNTS.length;
-    const delayMs = options.delayMs ?? parsePositiveInt(process.env.AUTH_LOGIN_DELAY_MS, 1500);
+    const delayMs = options.delayMs ?? parsePositiveInt(process.env.AUTH_LOGIN_DELAY_MS, 5000);
     const prefix = options.logPrefix ?? '[auth.warmup]';
 
     const requestedSet =
@@ -423,7 +447,7 @@ export class AuthHelper {
       if (!browser.isConnected()) break;
       const account = batch[i];
       const authFile = path.join(AUTH_DIR, `${account.key}.json`);
-      const ok = await this.authenticateAndSaveStorageState(
+      const { ok, rateLimited } = await this.authenticateAndSaveStorageState(
         browser,
         account.key,
         account.creds,
@@ -431,8 +455,21 @@ export class AuthHelper {
       );
       if (ok) {
         loggedInCount++;
-      } else if (options.skipAttempted) {
-        this.markWarmupAttempted(account.key);
+      } else {
+        if (options.skipAttempted) {
+          this.markWarmupAttempted(account.key);
+        }
+        if (rateLimited) {
+          const cooldownMs = parsePositiveInt(
+            process.env.AUTH_RATE_LIMIT_COOLDOWN_MS,
+            RATE_LIMIT_COOLDOWN_MS
+          );
+          console.warn(
+            `${prefix} Rate limit detected; pausing warmup for ${Math.round(cooldownMs / 1000)}s`
+          );
+          this.setRateLimitCooldown(cooldownMs);
+          break;
+        }
       }
       if (i < batch.length - 1 && delayMs > 0) {
         await sleep(delayMs);
@@ -447,6 +484,10 @@ export class AuthHelper {
     batchSize: number = parsePositiveInt(process.env.AUTH_BATCH_SIZE, 2)
   ): Promise<void> {
     if (!browser || !browser.isConnected() || process.env.FAST_AUTH === 'false' || batchSize <= 0) {
+      return;
+    }
+
+    if (this.isRateLimitCooldownActive()) {
       return;
     }
 
