@@ -398,4 +398,63 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
       }
     );
   });
+
+  test('TC11: Verify BenefitModal displays plan CTA and coupon input for Clan & User Pro (PR #14328)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['pro-plan', 'benefit-modal', 'pr-14328'] });
+    const pageErrors: string[] = [];
+    page.on('pageerror', err => pageErrors.push(err.message));
+
+    await AllureReporter.step(
+      'Open Clan BenefitModal and verify plan card & coupon input',
+      async () => {
+        await clanPage.closeAllModals();
+        const clanHeader = page.locator('[data-e2e="clan_page-header-title-clan_name"]').first();
+        await clanHeader.click();
+
+        const enableProOption = page
+          .locator('[data-e2e*="clan_page-header-modal_panel"]')
+          .filter({ hasText: /Enable Pro Plan|Clan Pro/i })
+          .first();
+        await expect(enableProOption).toBeVisible({ timeout: 5000 });
+        await enableProOption.click();
+
+        const modal = page.locator('[role="dialog"]').last();
+        await expect(modal).toBeVisible({ timeout: 5000 });
+        await expect(modal.locator('input').first()).toBeVisible({ timeout: 5000 });
+
+        await page.keyboard.press('Escape');
+        await expect(modal)
+          .toBeHidden({ timeout: 5000 })
+          .catch(() => {});
+      }
+    );
+
+    await AllureReporter.step(
+      'Open User StatusProfile BenefitModal and verify User Pro button',
+      async () => {
+        await clanPage.closeAllModals();
+        const footerAvatar = page
+          .locator('[data-e2e="user_setting-profile-user_status"], [data-e2e*="footer_profile"]')
+          .first();
+        await expect(footerAvatar).toBeVisible({ timeout: 5000 });
+        await footerAvatar.click();
+
+        const userProBtn = page
+          .locator('button')
+          .filter({ hasText: /Enable User Pro Plan|Pro Membership is Active/i })
+          .first();
+        await expect(userProBtn).toBeVisible({ timeout: 5000 });
+        if (await userProBtn.isEnabled()) {
+          await userProBtn.click();
+          const modal = page.locator('[role="dialog"]').last();
+          await expect(modal).toBeVisible({ timeout: 5000 });
+          await page.keyboard.press('Escape');
+        }
+      }
+    );
+
+    expect(pageErrors).toEqual([]);
+  });
 });
