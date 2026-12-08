@@ -281,9 +281,9 @@ test.describe('User Settings - Custom Status and About Me Visibility', () => {
     await AllureReporter.step(
       'Verify About me status has been changed successfully at full profile',
       async () => {
-        await page.reload({
-          waitUntil: 'domcontentloaded',
-        });
+        await profilePage.closeSettingsProfile().catch(() => {});
+        await page.goto(clanFactory.getClanUrl(), { waitUntil: 'domcontentloaded' });
+        await clanPage.openChannelByName('general');
         await channelSettingPage.openMemberList();
         const memberItem = await clanPage.getMemberItemIn2ndSideBarbyUsername(userName);
         await clanPage.openContextModalOnMemberList(memberItem);

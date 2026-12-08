@@ -25,9 +25,19 @@ export class LoginPage extends BasePage {
     super(page, WEBSITE_CONFIGS.MEZON.baseURL);
 
     page.on('requestfailed', request => {
-      this.addAuthDiagnostic(
-        `request failed: ${request.method()} ${this.sanitizeUrl(request.url())} (${request.failure()?.errorText || 'unknown error'})`
-      );
+      const errorText = request.failure()?.errorText || 'unknown error';
+      if (errorText === 'net::ERR_ABORTED') return;
+      const sanitized = this.sanitizeUrl(request.url());
+      if (
+        sanitized.includes('analytics.google.com') ||
+        sanitized.includes('googletagmanager.com') ||
+        sanitized.includes('doubleclick.net') ||
+        sanitized.includes('google.com/ccm') ||
+        sanitized.includes('google.com/rmkt')
+      ) {
+        return;
+      }
+      this.addAuthDiagnostic(`request failed: ${request.method()} ${sanitized} (${errorText})`);
     });
     page.on('response', response => {
       if (response.status() >= 400) {
@@ -108,6 +118,11 @@ export class LoginPage extends BasePage {
 
         if (attempt === 1) {
           const currentUrl = this.sanitizeUrl(this.page.url());
+          if (currentUrl.includes('/authentication/login')) {
+            // Still on the auth login page after submitting; reloading the login
+            // form will not complete authentication, so fail fast for retry.
+            break;
+          }
           if (currentUrl.endsWith('/login/callback')) {
             // OAuth authorization codes are single-use. Reloading the callback
             // can submit the same code twice, so give app hydration more time.
@@ -123,12 +138,22 @@ export class LoginPage extends BasePage {
     }
 
     const reason = lastError instanceof Error ? lastError.message : String(lastError);
+    let pageNotice = '';
+    try {
+      const alertText = await this.page
+        .locator('[role="alert"], .text-red-500, .error-message, [class*="error"]')
+        .first()
+        .textContent({ timeout: 500 });
+      if (alertText?.trim()) {
+        pageNotice = `\nVisible page message: ${alertText.trim().slice(0, 200)}`;
+      }
+    } catch {}
     const diagnostics =
       this.authDiagnostics.length > 0
         ? `\nAuthentication diagnostics:\n- ${this.authDiagnostics.join('\n- ')}`
         : '\nAuthentication diagnostics: no failed requests, HTTP errors or page errors captured';
     throw new Error(
-      `Authenticated app did not become ready at ${this.sanitizeUrl(this.page.url())}: ${reason}${diagnostics}`
+      `Authenticated app did not become ready at ${this.sanitizeUrl(this.page.url())}: ${reason}${pageNotice}${diagnostics}`
     );
   }
 
@@ -143,7 +168,16 @@ export class LoginPage extends BasePage {
         lastError = error;
         if (attempt === 2) break;
 
-        console.warn('Login callback failed; starting one fresh authentication flow');
+        const hasRateLimit = this.authDiagnostics.some(d => d.includes('HTTP 429'));
+        if (hasRateLimit) {
+          console.warn('Login rate-limited (HTTP 429); skipping immediate retry');
+          break;
+        }
+        const retryDelayMs = 3000;
+        console.warn(
+          `Login callback failed; waiting ${retryDelayMs}ms before starting one fresh authentication flow`
+        );
+        await this.page.waitForTimeout(retryDelayMs);
         await this.page.context().clearCookies();
         await this.page.goto(MEZON_DEV || '', { waitUntil: 'domcontentloaded' });
         await this.page.evaluate(() => {
