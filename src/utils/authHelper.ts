@@ -25,13 +25,13 @@ const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(r
 
 export const PREAUTH_ACCOUNTS: Array<{ key: string; creds: MezonCredentials }> = [
   { key: 'account1', creds: AccountCredentials.account1 },
+  { key: 'account8', creds: AccountCredentials.account8 },
+  { key: 'account4', creds: AccountCredentials.account4 },
+  { key: 'account6', creds: AccountCredentials.account6 },
   { key: 'account2', creds: AccountCredentials.account2 },
   { key: 'account3', creds: AccountCredentials.account3 },
-  { key: 'account4', creds: AccountCredentials.account4 },
   { key: 'account5', creds: AccountCredentials.account5 },
-  { key: 'account6', creds: AccountCredentials.account6 },
   { key: 'account7', creds: AccountCredentials.account7 },
-  { key: 'account8', creds: AccountCredentials.account8 },
   { key: 'account9', creds: AccountCredentials.account9 },
   { key: 'account2-1', creds: AccountCredentials['account2-1'] },
   { key: 'account2-2', creds: AccountCredentials['account2-2'] },
@@ -356,7 +356,12 @@ export class AuthHelper {
 
   static async warmupAccounts(
     browser: Browser,
-    options: { maxCount?: number; delayMs?: number; logPrefix?: string } = {}
+    options: {
+      maxCount?: number;
+      delayMs?: number;
+      logPrefix?: string;
+      accountKeys?: string[];
+    } = {}
   ): Promise<number> {
     if (!browser?.isConnected()) return 0;
 
@@ -368,7 +373,13 @@ export class AuthHelper {
     const delayMs = options.delayMs ?? parsePositiveInt(process.env.AUTH_LOGIN_DELAY_MS, 1500);
     const prefix = options.logPrefix ?? '[auth.warmup]';
 
-    const pendingAccounts = PREAUTH_ACCOUNTS.filter(account => {
+    const requestedSet =
+      options.accountKeys && options.accountKeys.length > 0 ? new Set(options.accountKeys) : null;
+    const sourceAccounts = requestedSet
+      ? PREAUTH_ACCOUNTS.filter(account => requestedSet.has(account.key))
+      : PREAUTH_ACCOUNTS;
+
+    const pendingAccounts = sourceAccounts.filter(account => {
       const authFile = path.join(AUTH_DIR, `${account.key}.json`);
       return !this.isStorageStateValid(authFile);
     });
