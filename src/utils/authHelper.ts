@@ -11,10 +11,14 @@ export type AccountKey = keyof typeof persistentAuthConfigs;
 type LocalStorageCredentials = Record<string, string> | null;
 
 const MEZON_DEV_ORIGIN = 'https://dev-mezon.nccsoft.vn';
-const AUTH_DIR = path.resolve('playwright/.auth');
+const AUTH_DIR = process.env.PLAYWRIGHT_AUTH_DIR?.trim()
+  ? path.resolve(process.env.PLAYWRIGHT_AUTH_DIR.trim())
+  : path.resolve('playwright/.auth');
 const WARMUP_ATTEMPTED_FILE = path.join(AUTH_DIR, '.warmup_attempted.json');
 const WARMUP_COOLDOWN_FILE = path.join(AUTH_DIR, '.warmup_cooldown.json');
-const MAX_CACHE_AGE_MINUTES = 60;
+const parsedCacheMaxAge = Number.parseInt(process.env.AUTH_CACHE_MAX_AGE_MINUTES || '', 10);
+const MAX_CACHE_AGE_MINUTES =
+  Number.isFinite(parsedCacheMaxAge) && parsedCacheMaxAge > 0 ? parsedCacheMaxAge : 60;
 const STALE_LOCK_MS = 120_000;
 const RATE_LIMIT_COOLDOWN_MS = 60_000;
 
@@ -561,8 +565,31 @@ export class AuthHelper {
     if (!injected) return false;
     const destination = targetUrl || `${WEBSITE_CONFIGS.MEZON.baseURL}/chat/friends`;
     if (page.url() === 'about:blank') {
-      await page.goto(destination, { waitUntil: 'domcontentloaded' });
-      await new LoginPage(page).waitForAuthenticatedAppReady();
+      try {
+        await page.goto(destination, { waitUntil: 'domcontentloaded' });
+        await new LoginPage(page).waitForAuthenticatedAppReady();
+      } catch (err) {
+        console.warn(
+          `[auth] Cached session in ${path.basename(authFilePath)} was rejected or expired; clearing stale cache for fresh login:`,
+          err
+        );
+        try {
+          fs.rmSync(authFilePath, { force: true });
+        } catch {}
+        await page
+          .context()
+          .clearCookies()
+          .catch(() => {});
+        await page
+          .evaluate(() => {
+            try {
+              localStorage.clear();
+              sessionStorage.clear();
+            } catch {}
+          })
+          .catch(() => {});
+        return false;
+      }
     }
     return true;
   }
