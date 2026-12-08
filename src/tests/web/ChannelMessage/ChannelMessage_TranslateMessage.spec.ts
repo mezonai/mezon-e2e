@@ -1,0 +1,203 @@
+import { AllureConfig } from '@/config/allure.config';
+import { AccountCredentials } from '@/config/environment';
+import { ClanFactory } from '@/data/factories/ClanFactory';
+import { MessagePage } from '@/pages/MessagePage';
+import { AllureReporter } from '@/utils/allureHelpers';
+import { AuthHelper } from '@/utils/authHelper';
+import { ClanSetupHelper } from '@/utils/clanSetupHelper';
+import TestSuiteHelper from '@/utils/testSuite.helper';
+import { expect, test } from '@playwright/test';
+
+test.describe('Channel Messages - Message Translation (PR #14329)', () => {
+  const clanFactory = new ClanFactory();
+  const credentials = AccountCredentials.account2;
+
+  test.beforeAll(async ({ browser }) => {
+    await TestSuiteHelper.setupBeforeAll({
+      browser,
+      clanFactory,
+      configs: ClanSetupHelper.configs.channelMessage1,
+      credentials,
+    });
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await TestSuiteHelper.setupBeforeEach({
+      page,
+      clanFactory,
+      credentials,
+    });
+  });
+
+  test.afterEach(async ({ page }) => {
+    await AuthHelper.logout(page);
+  });
+
+  test.afterAll(async ({ browser }) => {
+    await TestSuiteHelper.onAfterAll({
+      browser,
+      clanFactory,
+      credentials,
+    });
+  });
+
+  test('TC01: Verify Translate Message context menu renders translation bar and hides cleanly (PR #14329)', async ({
+    page,
+  }) => {
+    await AllureReporter.addTestParameters({
+      testType: AllureConfig.TestTypes.E2E,
+      userType: AllureConfig.UserTypes.AUTHENTICATED,
+      severity: AllureConfig.Severity.NORMAL,
+    });
+    await AllureReporter.addLabels({ tag: ['channel-message', 'translation', 'pr-14329'] });
+
+    const messagePage = new MessagePage(page);
+    const uniqueText = `Hello translation test ${Date.now()}`;
+
+    await AllureReporter.step('Send a plain text message', async () => {
+      await messagePage.sendMessageInCurrentChannel(uniqueText);
+    });
+
+    const msgLocator = page
+      .locator('[data-e2e="chat-channel_message-message_item"]')
+      .filter({ hasText: uniqueText })
+      .last();
+    await expect(msgLocator).toBeVisible({ timeout: 10000 });
+
+    await AllureReporter.step('Open context menu and click Translate Message', async () => {
+      await msgLocator.click({ button: 'right' });
+      const translateItem = page.getByText(/Translate Message|Dịch tin nhắn/i).first();
+      await expect(translateItem).toBeVisible({ timeout: 5000 });
+      await translateItem.click();
+    });
+
+    const translationBox = msgLocator.locator('[data-testid="message-translation"]').first();
+    await AllureReporter.step(
+      'Verify translation container appears and can be hidden',
+      async () => {
+        await expect(translationBox).toBeVisible({ timeout: 10000 });
+        const hideBtn = translationBox
+          .locator('button[aria-label="Hide translation"], button[aria-label*="Ẩn"]')
+          .first();
+        await expect(hideBtn).toBeVisible({ timeout: 10000 });
+        await hideBtn.click();
+        await expect(translationBox).toBeHidden({ timeout: 5000 });
+      }
+    );
+  });
+
+  test('TC02: Verify switching target language, toggling Show original, and copying translation (PR #14329)', async ({
+    page,
+  }) => {
+    await AllureReporter.addTestParameters({
+      testType: AllureConfig.TestTypes.E2E,
+      userType: AllureConfig.UserTypes.AUTHENTICATED,
+      severity: AllureConfig.Severity.NORMAL,
+    });
+    await AllureReporter.addLabels({ tag: ['channel-message', 'translation', 'pr-14329'] });
+
+    await page.route('**/api/translate**', async route => {
+      let targetLang = 'vi';
+      try {
+        const postData = route.request().postDataJSON() as { target_lang?: string } | null;
+        if (postData?.target_lang) {
+          targetLang = postData.target_lang;
+        }
+      } catch {
+        // Fallback to default targetLang
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          translated_text: `[${targetLang}] Xin chào kiểm thử dịch`,
+        }),
+      });
+    });
+
+    const messagePage = new MessagePage(page);
+    const uniqueText = `Translate toggle test ${Date.now()}`;
+    await messagePage.sendMessageInCurrentChannel(uniqueText);
+
+    const msgLocator = page
+      .locator('[data-e2e="chat-channel_message-message_item"]')
+      .filter({ hasText: uniqueText })
+      .last();
+    await expect(msgLocator).toBeVisible({ timeout: 10000 });
+
+    await msgLocator.click({ button: 'right' });
+    await page
+      .getByText(/Translate Message|Dịch tin nhắn/i)
+      .first()
+      .click();
+
+    const translationBox = msgLocator.locator('[data-testid="message-translation"]').first();
+    await expect(translationBox).toBeVisible({ timeout: 10000 });
+    await expect(msgLocator).toContainText('Xin chào kiểm thử dịch', { timeout: 10000 });
+
+    await AllureReporter.step('Toggle Show original and Show translation', async () => {
+      const showOriginalBtn = translationBox
+        .locator('button')
+        .filter({ hasText: /Show original|Hiển thị bản gốc/i })
+        .first();
+      await expect(showOriginalBtn).toBeVisible({ timeout: 5000 });
+      await showOriginalBtn.click();
+      await expect(msgLocator).toContainText(uniqueText);
+
+      const showTranslationBtn = translationBox
+        .locator('button')
+        .filter({ hasText: /Show translation|Hiển thị bản dịch/i })
+        .first();
+      await expect(showTranslationBtn).toBeVisible({ timeout: 5000 });
+      await showTranslationBtn.click();
+      await expect(msgLocator).toContainText('Xin chào kiểm thử dịch');
+    });
+
+    await AllureReporter.step('Change target language and copy translation', async () => {
+      const langSelect = translationBox.locator('select').first();
+      await expect(langSelect).toBeVisible({ timeout: 5000 });
+      const options = await langSelect.locator('option').allTextContents();
+      expect(options.length).toBeGreaterThan(1);
+
+      const secondOptionValue = await langSelect.locator('option').nth(1).getAttribute('value');
+      if (secondOptionValue) {
+        await langSelect.selectOption(secondOptionValue);
+        await expect(msgLocator).toContainText(`[${secondOptionValue}]`, { timeout: 10000 });
+      }
+
+      const copyBtn = translationBox
+        .locator('button[aria-label*="Copy"], button[aria-label*="Sao chép"]')
+        .first();
+      await expect(copyBtn).toBeVisible({ timeout: 5000 });
+      await copyBtn.click();
+    });
+  });
+
+  test('TC03: Verify spoiler message does not expose Translate Message in context menu (PR #14329)', async ({
+    page,
+  }) => {
+    await AllureReporter.addTestParameters({
+      testType: AllureConfig.TestTypes.E2E,
+      userType: AllureConfig.UserTypes.AUTHENTICATED,
+      severity: AllureConfig.Severity.NORMAL,
+    });
+    await AllureReporter.addLabels({
+      tag: ['channel-message', 'translation', 'spoiler', 'pr-14329'],
+    });
+
+    const messagePage = new MessagePage(page);
+    const spoilerText = `||spoiler secret ${Date.now()}||`;
+    await messagePage.sendMessageInCurrentChannel(spoilerText);
+
+    const msgLocator = page
+      .locator('[data-e2e="chat-channel_message-message_item"]')
+      .filter({ hasText: /spoiler secret/ })
+      .last();
+    await expect(msgLocator).toBeVisible({ timeout: 10000 });
+
+    await msgLocator.click({ button: 'right' });
+    await expect(page.getByText(/Copy Text|Sao chép/i).first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText(/Translate Message|Dịch tin nhắn/i)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+  });
+});

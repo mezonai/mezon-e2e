@@ -54,6 +54,26 @@ on:
         type: boolean
         required: false
         default: false
+      public_pages:
+        description: 'PublicPages'
+        type: boolean
+        required: false
+        default: false
+      test_files:
+        description: 'Specific test file(s) or folder(s) (comma or space separated)'
+        type: string
+        required: false
+        default: ''
+      test_grep:
+        description: 'Filter test case(s) by title/tag (--grep)'
+        type: string
+        required: false
+        default: ''
+      force_auth:
+        description: 'Force re-authenticate (ignore cached sessions in /home/member/pw-auth)'
+        type: boolean
+        required: false
+        default: false
       multi_channel_message:
         description: 'MultiChat / ChannelMessage'
         type: boolean
@@ -130,6 +150,10 @@ jobs:
       # Fixed browser path pre-installed on the VPS (one-time setup).
       # Playwright skips the download when the matching version already exists here.
       PLAYWRIGHT_BROWSERS_PATH: /home/member/pw-browsers
+      # Persist authenticated storageState outside the git workspace so
+      # checkout/clean never wipes cached sessions on the 24/7 VPS.
+      PLAYWRIGHT_AUTH_DIR: /home/member/pw-auth
+      AUTH_CACHE_MAX_AGE_MINUTES: '720'
 
     steps:
       - name: Read workflow creation time
@@ -326,6 +350,12 @@ jobs:
           VPN_USERNAME: ${{ secrets.VPN_USERNAME }}
           VPN_PASSWORD: ${{ secrets.VPN_PASSWORD }}
         run: |
+          EXISTING_ROUTE=$(ip route get "$DEV_HOST_IP" 2>/dev/null || true)
+          if grep -qE 'dev tun[0-9]+' <<< "$EXISTING_ROUTE"; then
+            echo "VPN already connected ($EXISTING_ROUTE) — skipping OpenVPN startup"
+            exit 0
+          fi
+
           # Fail fast if sudo would prompt for a password (that hang is invisible in CI)
           if ! sudo -n true 2>/dev/null; then
             echo "::error::sudo requires a password on this runner — add NOPASSWD rules (/etc/sudoers.d/gha-vpn)"
@@ -546,6 +576,10 @@ jobs:
           RUN_TIMELINE: ${{ inputs.timeline }}
           RUN_UPLOAD_FILE: ${{ inputs.upload_file }}
           RUN_USER_PROFILE: ${{ inputs.user_profile }}
+          RUN_PUBLIC_PAGES: ${{ inputs.public_pages }}
+          TEST_FILES: ${{ inputs.test_files }}
+          TEST_GREP: ${{ inputs.test_grep }}
+          FORCE_AUTH: ${{ inputs.force_auth && 'true' || '' }}
           RUN_MULTI_CHANNEL_MESSAGE: ${{ inputs.multi_channel_message }}
           RUN_MULTI_CLAN_MANAGEMENT: ${{ inputs.multi_clan_management }}
           RUN_MULTI_DIRECT_MESSAGE: ${{ inputs.multi_direct_message }}
@@ -574,6 +608,7 @@ jobs:
             [ "$RUN_TIMELINE" = "true" ] && WEB_TARGETS+=("src/tests/web/Timeline")
             [ "$RUN_UPLOAD_FILE" = "true" ] && WEB_TARGETS+=("src/tests/web/UploadFile")
             [ "$RUN_USER_PROFILE" = "true" ] && WEB_TARGETS+=("src/tests/web/UserProfile")
+            [ "$RUN_PUBLIC_PAGES" = "true" ] && WEB_TARGETS+=("src/tests/web/PublicPages")
             return 0
           }
 
@@ -608,36 +643,60 @@ jobs:
               echo "No Multi folder selected; running all MultiChat tests."
             fi
           elif [ "$RUN_PHASE" = "manual" ]; then
-            add_web_targets
-            add_multi_targets
-            if [ "${#WEB_TARGETS[@]}" -eq 0 ] && [ "${#MULTI_TARGETS[@]}" -eq 0 ] && [ "$RUN_UI_STRESS" != "true" ]; then
-              WEB_TARGETS=("src/tests/web")
-              MULTI_TARGETS=("src/tests/multi-chat")
-              echo "No folder selected; running all Web and MultiChat tests."
+            if [ -n "${TEST_FILES// }" ]; then
+              RAW_FILES="${TEST_FILES//,/ }"
+              for target in $RAW_FILES; do
+                if [[ "$target" == *"multi-chat"* ]]; then
+                  MULTI_TARGETS+=("$target")
+                else
+                  WEB_TARGETS+=("$target")
+                fi
+              done
+            else
+              add_web_targets
+              add_multi_targets
+              if [ "${#WEB_TARGETS[@]}" -eq 0 ] && [ "${#MULTI_TARGETS[@]}" -eq 0 ] && [ "$RUN_UI_STRESS" != "true" ]; then
+                WEB_TARGETS=("src/tests/web")
+                MULTI_TARGETS=("src/tests/multi-chat")
+                echo "No folder selected; running all Web and MultiChat tests."
+              fi
             fi
           else
             echo "::error::Unknown run phase: $RUN_PHASE"
             exit 1
           fi
 
+          GREP_ARGS=()
+          if [ -n "${TEST_GREP// }" ]; then
+            GREP_ARGS=(--grep "$TEST_GREP")
+            echo "Applying Playwright --grep filter: $TEST_GREP"
+          fi
+
+          if [ -n "${TEST_FILES// }" ] || [ -n "${TEST_GREP// }" ]; then
+            # Selective runs only authenticate the account(s) actually used by
+            # the targeted tests (on-demand + cached in PLAYWRIGHT_AUTH_DIR).
+            export AUTH_INITIAL_COUNT=0
+            export AUTH_BATCH_SIZE=0
+          fi
+
           TEST_EXIT_CODE=0
           set +e
 
           if [ "${#WEB_TARGETS[@]}" -gt 0 ]; then
-            printf 'Selected web folder: %s\n' "${WEB_TARGETS[@]}"
-            xvfb-run npx playwright test "${WEB_TARGETS[@]}" --project Chrome
+            printf 'Selected web target: %s\n' "${WEB_TARGETS[@]}"
+            xvfb-run npx playwright test "${WEB_TARGETS[@]}" --project Chrome "${GREP_ARGS[@]}"
             [ "$?" -ne 0 ] && TEST_EXIT_CODE=1
           fi
 
           if [ "${#MULTI_TARGETS[@]}" -gt 0 ]; then
             printf 'Selected multi-chat target: %s\n' "${MULTI_TARGETS[@]}"
-            xvfb-run npx playwright test "${MULTI_TARGETS[@]}" --project Multi --workers=1
+            xvfb-run npx playwright test "${MULTI_TARGETS[@]}" --project Multi --workers=1 "${GREP_ARGS[@]}"
             [ "$?" -ne 0 ] && TEST_EXIT_CODE=1
           fi
 
           if [ "$RUN_UI_STRESS" = "true" ]; then
             echo "Selected UI Stress suite with $STRESS_HISTORY_MESSAGE_COUNT history messages."
-            xvfb-run npx playwright test --project UI-Stress
+            xvfb-run npx playwright test --project UI-Stress "${GREP_ARGS[@]}"
             [ "$?" -ne 0 ] && TEST_EXIT_CODE=1
           fi
 
