@@ -138,12 +138,22 @@ export class LoginPage extends BasePage {
     }
 
     const reason = lastError instanceof Error ? lastError.message : String(lastError);
+    let pageNotice = '';
+    try {
+      const alertText = await this.page
+        .locator('[role="alert"], .text-red-500, .error-message, [class*="error"]')
+        .first()
+        .textContent({ timeout: 500 });
+      if (alertText?.trim()) {
+        pageNotice = `\nVisible page message: ${alertText.trim().slice(0, 200)}`;
+      }
+    } catch {}
     const diagnostics =
       this.authDiagnostics.length > 0
         ? `\nAuthentication diagnostics:\n- ${this.authDiagnostics.join('\n- ')}`
         : '\nAuthentication diagnostics: no failed requests, HTTP errors or page errors captured';
     throw new Error(
-      `Authenticated app did not become ready at ${this.sanitizeUrl(this.page.url())}: ${reason}${diagnostics}`
+      `Authenticated app did not become ready at ${this.sanitizeUrl(this.page.url())}: ${reason}${pageNotice}${diagnostics}`
     );
   }
 

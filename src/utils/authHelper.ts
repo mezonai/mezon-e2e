@@ -12,6 +12,7 @@ type LocalStorageCredentials = Record<string, string> | null;
 
 const MEZON_DEV_ORIGIN = 'https://dev-mezon.nccsoft.vn';
 const AUTH_DIR = path.resolve('playwright/.auth');
+const WARMUP_ATTEMPTED_FILE = path.join(AUTH_DIR, '.warmup_attempted.json');
 const MAX_CACHE_AGE_MINUTES = 60;
 const STALE_LOCK_MS = 120_000;
 
@@ -268,6 +269,27 @@ export class AuthHelper {
     }
   }
 
+  private static getWarmupAttemptedKeys(): Set<string> {
+    try {
+      if (!fs.existsSync(WARMUP_ATTEMPTED_FILE)) return new Set();
+      const data = JSON.parse(fs.readFileSync(WARMUP_ATTEMPTED_FILE, 'utf-8'));
+      return new Set(Array.isArray(data) ? data : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  private static markWarmupAttempted(accountKey: string): void {
+    try {
+      if (!fs.existsSync(AUTH_DIR)) {
+        fs.mkdirSync(AUTH_DIR, { recursive: true });
+      }
+      const keys = this.getWarmupAttemptedKeys();
+      keys.add(accountKey);
+      fs.writeFileSync(WARMUP_ATTEMPTED_FILE, JSON.stringify([...keys]));
+    } catch {}
+  }
+
   private static async withFileLock<T>(
     lockFilePath: string,
     fn: () => Promise<T>,
@@ -361,6 +383,7 @@ export class AuthHelper {
       delayMs?: number;
       logPrefix?: string;
       accountKeys?: string[];
+      skipAttempted?: boolean;
     } = {}
   ): Promise<number> {
     if (!browser?.isConnected()) return 0;
@@ -379,7 +402,9 @@ export class AuthHelper {
       ? PREAUTH_ACCOUNTS.filter(account => requestedSet.has(account.key))
       : PREAUTH_ACCOUNTS;
 
+    const attempted = options.skipAttempted ? this.getWarmupAttemptedKeys() : null;
     const pendingAccounts = sourceAccounts.filter(account => {
+      if (attempted?.has(account.key)) return false;
       const authFile = path.join(AUTH_DIR, `${account.key}.json`);
       return !this.isStorageStateValid(authFile);
     });
@@ -404,7 +429,11 @@ export class AuthHelper {
         account.creds,
         authFile
       );
-      if (ok) loggedInCount++;
+      if (ok) {
+        loggedInCount++;
+      } else if (options.skipAttempted) {
+        this.markWarmupAttempted(account.key);
+      }
       if (i < batch.length - 1 && delayMs > 0) {
         await sleep(delayMs);
       }
@@ -415,13 +444,15 @@ export class AuthHelper {
 
   static async warmupNextAccounts(
     browser: Browser | null | undefined,
-    batchSize: number = parsePositiveInt(process.env.AUTH_BATCH_SIZE, 4)
+    batchSize: number = parsePositiveInt(process.env.AUTH_BATCH_SIZE, 2)
   ): Promise<void> {
     if (!browser || !browser.isConnected() || process.env.FAST_AUTH === 'false' || batchSize <= 0) {
       return;
     }
 
+    const attempted = this.getWarmupAttemptedKeys();
     const hasPending = PREAUTH_ACCOUNTS.some(account => {
+      if (attempted.has(account.key)) return false;
       const authFile = path.join(AUTH_DIR, `${account.key}.json`);
       return !this.isStorageStateValid(authFile);
     });
@@ -434,6 +465,7 @@ export class AuthHelper {
         await this.warmupAccounts(browser, {
           maxCount: batchSize,
           logPrefix: '[auth.post-test]',
+          skipAttempted: true,
         });
       },
       { skipIfLocked: true }
