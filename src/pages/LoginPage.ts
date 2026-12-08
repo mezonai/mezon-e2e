@@ -25,9 +25,19 @@ export class LoginPage extends BasePage {
     super(page, WEBSITE_CONFIGS.MEZON.baseURL);
 
     page.on('requestfailed', request => {
-      this.addAuthDiagnostic(
-        `request failed: ${request.method()} ${this.sanitizeUrl(request.url())} (${request.failure()?.errorText || 'unknown error'})`
-      );
+      const errorText = request.failure()?.errorText || 'unknown error';
+      if (errorText === 'net::ERR_ABORTED') return;
+      const sanitized = this.sanitizeUrl(request.url());
+      if (
+        sanitized.includes('analytics.google.com') ||
+        sanitized.includes('googletagmanager.com') ||
+        sanitized.includes('doubleclick.net') ||
+        sanitized.includes('google.com/ccm') ||
+        sanitized.includes('google.com/rmkt')
+      ) {
+        return;
+      }
+      this.addAuthDiagnostic(`request failed: ${request.method()} ${sanitized} (${errorText})`);
     });
     page.on('response', response => {
       if (response.status() >= 400) {
@@ -108,6 +118,11 @@ export class LoginPage extends BasePage {
 
         if (attempt === 1) {
           const currentUrl = this.sanitizeUrl(this.page.url());
+          if (currentUrl.includes('/authentication/login')) {
+            // Still on the auth login page after submitting; reloading the login
+            // form will not complete authentication, so fail fast for retry.
+            break;
+          }
           if (currentUrl.endsWith('/login/callback')) {
             // OAuth authorization codes are single-use. Reloading the callback
             // can submit the same code twice, so give app hydration more time.
