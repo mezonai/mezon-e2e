@@ -672,6 +672,13 @@ jobs:
             echo "Applying Playwright --grep filter: $TEST_GREP"
           fi
 
+          if [ -n "${TEST_FILES// }" ] || [ -n "${TEST_GREP// }" ]; then
+            # Selective runs only authenticate the account(s) actually used by
+            # the targeted tests (on-demand + cached in PLAYWRIGHT_AUTH_DIR).
+            export AUTH_INITIAL_COUNT=0
+            export AUTH_BATCH_SIZE=0
+          fi
+
           TEST_EXIT_CODE=0
           set +e
 
