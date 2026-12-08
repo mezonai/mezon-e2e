@@ -2,7 +2,7 @@ import { AccountCredentials, persistentAuthConfigs, WEBSITE_CONFIGS } from '@/co
 import { LoginPage } from '@/pages/LoginPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { MezonCredentials } from '@/types';
-import { Page, test } from '@playwright/test';
+import { Browser, Page, test } from '@playwright/test';
 import ClanSelector from '@/data/selectors/ClanSelector';
 import fs from 'fs';
 import path from 'path';
@@ -11,6 +11,34 @@ export type AccountKey = keyof typeof persistentAuthConfigs;
 type LocalStorageCredentials = Record<string, string> | null;
 
 const MEZON_DEV_ORIGIN = 'https://dev-mezon.nccsoft.vn';
+const AUTH_DIR = path.resolve('playwright/.auth');
+const MAX_CACHE_AGE_MINUTES = 60;
+const STALE_LOCK_MS = 120_000;
+
+const parsePositiveInt = (value: string | undefined, fallback: number): number => {
+  if (value === undefined) return fallback;
+  const parsed = Number.parseInt(value, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+};
+
+const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+
+export const PREAUTH_ACCOUNTS: Array<{ key: string; creds: MezonCredentials }> = [
+  { key: 'account1', creds: AccountCredentials.account1 },
+  { key: 'account2', creds: AccountCredentials.account2 },
+  { key: 'account3', creds: AccountCredentials.account3 },
+  { key: 'account4', creds: AccountCredentials.account4 },
+  { key: 'account5', creds: AccountCredentials.account5 },
+  { key: 'account6', creds: AccountCredentials.account6 },
+  { key: 'account7', creds: AccountCredentials.account7 },
+  { key: 'account8', creds: AccountCredentials.account8 },
+  { key: 'account9', creds: AccountCredentials.account9 },
+  { key: 'account2-1', creds: AccountCredentials['account2-1'] },
+  { key: 'account2-2', creds: AccountCredentials['account2-2'] },
+  { key: 'account2-3', creds: AccountCredentials['account2-3'] },
+  { key: 'account2-4', creds: AccountCredentials['account2-4'] },
+  { key: 'account2-5', creds: AccountCredentials['account2-5'] },
+];
 
 const isDevEnvironment = (): boolean => {
   try {
@@ -204,14 +232,201 @@ export class AuthHelper {
 
   static getStoragePathForCredentials(credentials: MezonCredentials): string | null {
     if (!credentials?.email) return null;
-    const authDir = path.resolve('playwright/.auth');
     for (const [key, creds] of Object.entries(AccountCredentials)) {
       if (creds.email.toLowerCase() === credentials.email.toLowerCase()) {
-        return path.join(authDir, `${key}.json`);
+        return path.join(AUTH_DIR, `${key}.json`);
       }
     }
     const safeKey = credentials.email.replace(/[^a-zA-Z0-9]/g, '_');
-    return path.join(authDir, `${safeKey}.json`);
+    return path.join(AUTH_DIR, `${safeKey}.json`);
+  }
+
+  static isStorageStateValid(
+    authFilePath: string,
+    maxAgeMinutes: number = MAX_CACHE_AGE_MINUTES
+  ): boolean {
+    if (!fs.existsSync(authFilePath)) return false;
+    try {
+      const stat = fs.statSync(authFilePath);
+      const ageMinutes = (Date.now() - stat.mtimeMs) / (1000 * 60);
+      if (ageMinutes >= maxAgeMinutes) return false;
+      const content = JSON.parse(fs.readFileSync(authFilePath, 'utf-8'));
+      return Boolean(content.cookies?.length > 0 && content.origins?.length > 0);
+    } catch {
+      return false;
+    }
+  }
+
+  static clearCachedStorageStates(): void {
+    if (!fs.existsSync(AUTH_DIR)) return;
+    for (const entry of fs.readdirSync(AUTH_DIR)) {
+      if (entry.endsWith('.json') || entry.endsWith('.lock')) {
+        try {
+          fs.rmSync(path.join(AUTH_DIR, entry), { force: true });
+        } catch {}
+      }
+    }
+  }
+
+  private static async withFileLock<T>(
+    lockFilePath: string,
+    fn: () => Promise<T>,
+    options: { skipIfLocked?: boolean; waitTimeoutMs?: number } = {}
+  ): Promise<{ acquired: boolean; result?: T }> {
+    const { skipIfLocked = false, waitTimeoutMs = 60_000 } = options;
+    if (!fs.existsSync(AUTH_DIR)) {
+      fs.mkdirSync(AUTH_DIR, { recursive: true });
+    }
+
+    const deadline = Date.now() + waitTimeoutMs;
+    let lockFd: number | null = null;
+
+    while (lockFd === null) {
+      try {
+        lockFd = fs.openSync(lockFilePath, 'wx');
+        fs.writeFileSync(lockFd, `${process.pid}:${Date.now()}`);
+      } catch (err: unknown) {
+        const code = (err as NodeJS.ErrnoException)?.code;
+        if (code !== 'EEXIST') {
+          throw err;
+        }
+        try {
+          const stat = fs.statSync(lockFilePath);
+          if (Date.now() - stat.mtimeMs > STALE_LOCK_MS) {
+            fs.rmSync(lockFilePath, { force: true });
+            continue;
+          }
+        } catch {}
+
+        if (skipIfLocked || Date.now() >= deadline) {
+          return { acquired: false };
+        }
+        await sleep(250);
+      }
+    }
+
+    try {
+      const result = await fn();
+      return { acquired: true, result };
+    } finally {
+      try {
+        fs.closeSync(lockFd);
+      } catch {}
+      try {
+        fs.rmSync(lockFilePath, { force: true });
+      } catch {}
+    }
+  }
+
+  static async authenticateAndSaveStorageState(
+    browser: Browser,
+    accountKey: string,
+    credentials: MezonCredentials,
+    authFilePath: string = path.join(AUTH_DIR, `${accountKey}.json`)
+  ): Promise<boolean> {
+    if (!browser.isConnected()) return false;
+
+    const lockResult = await this.withFileLock(`${authFilePath}.lock`, async () => {
+      if (this.isStorageStateValid(authFilePath)) {
+        return true;
+      }
+
+      let context;
+      try {
+        console.log(`[auth] Authenticating ${accountKey} (${credentials.email})...`);
+        context = await browser.newContext();
+        const page = await context.newPage();
+        const loginPage = new LoginPage(page);
+        await loginPage.loginWithPassword(credentials.email, credentials.password);
+        await context.storageState({ path: authFilePath });
+        console.log(`[auth] ✓ Saved storageState for ${accountKey}`);
+        return true;
+      } catch (err) {
+        console.warn(`[auth] ✗ Failed to pre-authenticate ${accountKey}:`, err);
+        return false;
+      } finally {
+        if (context) {
+          await context.close().catch(() => {});
+        }
+      }
+    });
+
+    return Boolean(lockResult.result);
+  }
+
+  static async warmupAccounts(
+    browser: Browser,
+    options: { maxCount?: number; delayMs?: number; logPrefix?: string } = {}
+  ): Promise<number> {
+    if (!browser?.isConnected()) return 0;
+
+    if (!fs.existsSync(AUTH_DIR)) {
+      fs.mkdirSync(AUTH_DIR, { recursive: true });
+    }
+
+    const maxCount = options.maxCount ?? PREAUTH_ACCOUNTS.length;
+    const delayMs = options.delayMs ?? parsePositiveInt(process.env.AUTH_LOGIN_DELAY_MS, 1500);
+    const prefix = options.logPrefix ?? '[auth.warmup]';
+
+    const pendingAccounts = PREAUTH_ACCOUNTS.filter(account => {
+      const authFile = path.join(AUTH_DIR, `${account.key}.json`);
+      return !this.isStorageStateValid(authFile);
+    });
+
+    if (pendingAccounts.length === 0 || maxCount <= 0) {
+      return 0;
+    }
+
+    const batch = pendingAccounts.slice(0, maxCount);
+    console.log(
+      `${prefix} Logging in ${batch.length}/${pendingAccounts.length} remaining account(s): ${batch.map(a => a.key).join(', ')}`
+    );
+
+    let loggedInCount = 0;
+    for (let i = 0; i < batch.length; i++) {
+      if (!browser.isConnected()) break;
+      const account = batch[i];
+      const authFile = path.join(AUTH_DIR, `${account.key}.json`);
+      const ok = await this.authenticateAndSaveStorageState(
+        browser,
+        account.key,
+        account.creds,
+        authFile
+      );
+      if (ok) loggedInCount++;
+      if (i < batch.length - 1 && delayMs > 0) {
+        await sleep(delayMs);
+      }
+    }
+
+    return loggedInCount;
+  }
+
+  static async warmupNextAccounts(
+    browser: Browser | null | undefined,
+    batchSize: number = parsePositiveInt(process.env.AUTH_BATCH_SIZE, 4)
+  ): Promise<void> {
+    if (!browser || !browser.isConnected() || process.env.FAST_AUTH === 'false' || batchSize <= 0) {
+      return;
+    }
+
+    const hasPending = PREAUTH_ACCOUNTS.some(account => {
+      const authFile = path.join(AUTH_DIR, `${account.key}.json`);
+      return !this.isStorageStateValid(authFile);
+    });
+    if (!hasPending) return;
+
+    const warmupLock = path.join(AUTH_DIR, '.warmup.lock');
+    await this.withFileLock(
+      warmupLock,
+      async () => {
+        await this.warmupAccounts(browser, {
+          maxCount: batchSize,
+          logPrefix: '[auth.post-test]',
+        });
+      },
+      { skipIfLocked: true }
+    );
   }
 
   static async injectStorageState(page: Page, authFilePath: string): Promise<boolean> {
@@ -252,6 +467,22 @@ export class AuthHelper {
     }
   }
 
+  private static async tryInjectCachedAuth(
+    page: Page,
+    authFilePath: string,
+    targetUrl?: string
+  ): Promise<boolean> {
+    if (!fs.existsSync(authFilePath)) return false;
+    const injected = await this.injectStorageState(page, authFilePath);
+    if (!injected) return false;
+    const destination = targetUrl || `${WEBSITE_CONFIGS.MEZON.baseURL}/chat/friends`;
+    if (page.url() === 'about:blank') {
+      await page.goto(destination, { waitUntil: 'domcontentloaded' });
+      await new LoginPage(page).waitForAuthenticatedAppReady();
+    }
+    return true;
+  }
+
   static async setupAuthWithEmailPassword(
     page: Page,
     credentials: MezonCredentials,
@@ -261,28 +492,48 @@ export class AuthHelper {
     const authFilePath = this.getStoragePathForCredentials(resolvedCredentials);
     const useFastAuth = process.env.FAST_AUTH !== 'false';
 
-    if (useFastAuth && authFilePath && fs.existsSync(authFilePath)) {
-      const injected = await this.injectStorageState(page, authFilePath);
-      if (injected) {
-        const destination = targetUrl || `${WEBSITE_CONFIGS.MEZON.baseURL}/chat/friends`;
-        if (page.url() === 'about:blank') {
-          await page.goto(destination, { waitUntil: 'domcontentloaded' });
-          await new LoginPage(page).waitForAuthenticatedAppReady();
-        }
-        return {};
-      }
+    if (
+      useFastAuth &&
+      authFilePath &&
+      (await this.tryInjectCachedAuth(page, authFilePath, targetUrl))
+    ) {
+      return {};
     }
 
     const loginPage = new LoginPage(page);
-    await loginPage.loginWithPassword(resolvedCredentials.email, resolvedCredentials.password);
+    if (useFastAuth && authFilePath) {
+      const lockOutcome = await this.withFileLock(`${authFilePath}.lock`, async () => {
+        if (fs.existsSync(authFilePath)) {
+          return true;
+        }
+        await loginPage.loginWithPassword(resolvedCredentials.email, resolvedCredentials.password);
+        try {
+          const dir = path.dirname(authFilePath);
+          if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+          await page.context().storageState({ path: authFilePath });
+        } catch (e) {
+          console.warn('Failed to save storageState:', e);
+        }
+        return false;
+      });
 
-    if (authFilePath) {
-      try {
-        const dir = path.dirname(authFilePath);
-        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-        await page.context().storageState({ path: authFilePath });
-      } catch (e) {
-        console.warn('Failed to save storageState:', e);
+      if (
+        lockOutcome.result === true &&
+        (await this.tryInjectCachedAuth(page, authFilePath, targetUrl))
+      ) {
+        return {};
+      }
+    } else {
+      await loginPage.loginWithPassword(resolvedCredentials.email, resolvedCredentials.password);
+
+      if (authFilePath) {
+        try {
+          const dir = path.dirname(authFilePath);
+          if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+          await page.context().storageState({ path: authFilePath });
+        } catch (e) {
+          console.warn('Failed to save storageState:', e);
+        }
       }
     }
 
@@ -391,6 +642,12 @@ export class AuthHelper {
         console.log(`Waiting ${testGapMs}ms before the next test...`);
         await new Promise(resolve => setTimeout(resolve, testGapMs));
       }
+    }
+
+    try {
+      await this.warmupNextAccounts(page.context().browser());
+    } catch (err) {
+      console.warn('[auth.post-test] Warmup skipped due to error:', err);
     }
   }
 }
