@@ -143,7 +143,12 @@ export class LoginPage extends BasePage {
         lastError = error;
         if (attempt === 2) break;
 
-        console.warn('Login callback failed; starting one fresh authentication flow');
+        const hasRateLimit = this.authDiagnostics.some(d => d.includes('HTTP 429'));
+        const retryDelayMs = hasRateLimit ? 5000 : 3000;
+        console.warn(
+          `Login callback failed${hasRateLimit ? ' (HTTP 429 rate limit)' : ''}; waiting ${retryDelayMs}ms before starting one fresh authentication flow`
+        );
+        await this.page.waitForTimeout(retryDelayMs);
         await this.page.context().clearCookies();
         await this.page.goto(MEZON_DEV || '', { waitUntil: 'domcontentloaded' });
         await this.page.evaluate(() => {
