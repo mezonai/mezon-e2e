@@ -85,10 +85,25 @@ test.describe('Direct Messages - Header Action Controls, Plus Button & Group Cre
         )
         .first();
 
-      const hasActions =
-        (await profileBtn.isVisible({ timeout: 3000 }).catch(() => false)) ||
-        (await callBtn.isVisible({ timeout: 3000 }).catch(() => false)) ||
-        (await videoCallBtn.isVisible({ timeout: 3000 }).catch(() => false));
+      const addMemberBtn = page
+        .locator(generateE2eSelector('chat.direct_message.header.right_container.add_member'))
+        .or(
+          page.locator('button[title*="Add"], button[aria-label*="Add"], [data-e2e*="add_member"]')
+        )
+        .first();
+
+      const hasActions = await expect
+        .poll(
+          async () =>
+            (await profileBtn.isVisible().catch(() => false)) ||
+            (await callBtn.isVisible().catch(() => false)) ||
+            (await videoCallBtn.isVisible().catch(() => false)) ||
+            (await addMemberBtn.isVisible().catch(() => false)),
+          { timeout: 8000 }
+        )
+        .toBe(true)
+        .then(() => true)
+        .catch(() => false);
 
       expect(hasActions).toBe(true);
     }

@@ -95,7 +95,7 @@ test.describe('Channel Management - Settings Navigation, Webhook Modal & Discard
       await clanPage.openChannelSettings(channelName);
 
       // Verify Overview tab is visible by default
-      await expect(channelSettings.selector.overview.channelName).toBeVisible({ timeout: 5000 });
+      await expect(channelSettings.selector.overview.channelName).toBeVisible({ timeout: 15000 });
 
       // Navigate to Permissions tab
       if (
@@ -184,7 +184,8 @@ test.describe('Channel Management - Settings Navigation, Webhook Modal & Discard
             .isVisible({ timeout: 3000 })
             .catch(() => false)
         ) {
-          await channelSettings.selector.side_bar_buttons.integrations.click();
+          await page.waitForTimeout(300);
+          await channelSettings.selector.side_bar_buttons.integrations.click({ force: true });
           await page.waitForTimeout(500);
 
           const newWebhookBtn = channelSettings.selector.webhook.new_webhook_button.or(

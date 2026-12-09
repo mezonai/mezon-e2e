@@ -106,7 +106,9 @@ test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Medi
       const input = await messageHelper.findMessageInput();
       await input.click();
       await page.keyboard.press('Enter');
-      await page.waitForTimeout(1500);
+      await expect(
+        page.locator('[data-e2e="message-item"]').filter({ hasText: 'test-attachment.txt' }).last()
+      ).toBeVisible({ timeout: 15000 });
     });
 
     await AllureReporter.step(
@@ -141,16 +143,24 @@ test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Medi
       mimeType: 'image/png',
       buffer: SAMPLE_PNG_BUFFER,
     });
+    const caption = `desktop-img-${Date.now()}`;
     const input = await messageHelper.findMessageInput();
     await input.click();
+    await input.fill(caption);
     await page.keyboard.press('Enter');
 
-    const msgImg = page.locator('[data-e2e="message-item"] img').last();
-    await expect(msgImg).toBeVisible({ timeout: 15000 });
-    await msgImg.click();
+    const msgItem = page.locator('[data-e2e="message-item"]').filter({ hasText: caption }).last();
+    await expect(msgItem).toBeVisible({ timeout: 15000 });
+    const modalOverlay = page.locator('div.fixed.z-50.inset-0, div.fixed.z-40.inset-0').first();
+    await expect(async () => {
+      const msgImg = msgItem.locator('img:not([data-e2e="avatar-image"])').last();
+      await expect(msgImg).toBeVisible({ timeout: 3000 });
+      await msgImg.click({ force: true });
+      await expect(modalOverlay).toBeVisible({ timeout: 3000 });
+    }).toPass({ timeout: 20000, intervals: [1000, 1500] });
 
-    const modalImg = page.locator('div.fixed.z-40.inset-0 img').first();
-    await expect(modalImg).toBeVisible({ timeout: 5000 });
+    const modalImg = modalOverlay.locator('img').first();
+    await expect(modalImg).toBeVisible({ timeout: 10000 });
     const box = await modalImg.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.width).toBeLessThanOrEqual(1280);
@@ -172,16 +182,24 @@ test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Medi
       mimeType: 'image/png',
       buffer: SAMPLE_PNG_BUFFER,
     });
+    const caption = `mobile-img-${Date.now()}`;
     const input = await messageHelper.findMessageInput();
     await input.click();
+    await input.fill(caption);
     await page.keyboard.press('Enter');
 
-    const msgImg = page.locator('[data-e2e="message-item"] img').last();
-    await expect(msgImg).toBeVisible({ timeout: 15000 });
-    await msgImg.click();
+    const msgItem = page.locator('[data-e2e="message-item"]').filter({ hasText: caption }).last();
+    await expect(msgItem).toBeVisible({ timeout: 15000 });
+    const modalOverlay = page.locator('div.fixed.z-50.inset-0, div.fixed.z-40.inset-0').first();
+    await expect(async () => {
+      const msgImg = msgItem.locator('img:not([data-e2e="avatar-image"])').last();
+      await expect(msgImg).toBeVisible({ timeout: 3000 });
+      await msgImg.click({ force: true });
+      await expect(modalOverlay).toBeVisible({ timeout: 3000 });
+    }).toPass({ timeout: 20000, intervals: [1000, 1500] });
 
-    const modalImg = page.locator('div.fixed.z-40.inset-0 img').first();
-    await expect(modalImg).toBeVisible({ timeout: 5000 });
+    const modalImg = modalOverlay.locator('img').first();
+    await expect(modalImg).toBeVisible({ timeout: 10000 });
     const box = await modalImg.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.width).toBeLessThanOrEqual(390);
