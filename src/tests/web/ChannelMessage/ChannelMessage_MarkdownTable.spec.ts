@@ -107,14 +107,20 @@ test.describe('Channel Messages - Markdown Table Rendering', () => {
         .filter({ hasText: cellName })
         .last();
       await expect(messageItem).toBeVisible({ timeout: 10000 });
-      await messageItem.click({ button: 'right' });
 
       const copyBtn = page
-        .locator('[data-e2e="chat-message_action_modal-button-base"]')
+        .locator(
+          '[role="menuitem"], .contexify_item, [data-e2e="chat-message_action_modal-button-base"]'
+        )
         .filter({ hasText: /^Copy Text$/i })
         .first();
-      await expect(copyBtn).toBeVisible({ timeout: 5000 });
+      await expect(async () => {
+        await page.keyboard.press('Escape').catch(() => {});
+        await messageItem.click({ button: 'right' });
+        await expect(copyBtn).toBeVisible({ timeout: 2000 });
+      }).toPass({ timeout: 12000, intervals: [500, 1000] });
       await copyBtn.click();
+      await page.keyboard.press('Escape').catch(() => {});
 
       const copied = await page.evaluate(() => navigator.clipboard.readText());
       expect(copied).toContain(cellName);

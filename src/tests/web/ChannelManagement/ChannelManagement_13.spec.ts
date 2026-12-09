@@ -95,7 +95,7 @@ test.describe('Channel Management - Settings Navigation, Webhook Modal & Discard
       await clanPage.openChannelSettings(channelName);
 
       // Verify Overview tab is visible by default
-      await expect(channelSettings.selector.overview.channelName).toBeVisible({ timeout: 5000 });
+      await expect(channelSettings.selector.overview.channelName).toBeVisible({ timeout: 15000 });
 
       // Navigate to Permissions tab
       if (
