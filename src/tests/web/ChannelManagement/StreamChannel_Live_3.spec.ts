@@ -147,4 +147,68 @@ test.describe('Stream Channel - Floating Comments, Live Elsewhere Guard & Mini-B
       }
     );
   });
+
+  test('TC02: Stream live comments validate empty/whitespace input, send via button, and align left clear of camera', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['stream', 'live-comments', 'left-align'] });
+    const unique = Date.now().toString(36).slice(-6);
+    const streamName = `stream-cmt-${unique}`;
+    const commentOne = `Stream left 1 ${unique}`;
+    const commentTwo = `Stream left 2 ${unique}`;
+
+    await AllureReporter.step('Create stream channel and go live', async () => {
+      await clanPage.createNewChannel(ChannelType.STREAM, streamName);
+      expect(await clanPage.isNewChannelPresent(streamName)).toBe(true);
+      await clanPage.openChannelByName(streamName);
+
+      await page.getByRole('button', { name: /^Go Live$/i }).click();
+      const cameraOnlyBtn = page.getByRole('button', { name: /^Camera only$/i });
+      await expect(cameraOnlyBtn).toBeVisible({ timeout: 5000 });
+      await cameraOnlyBtn.click();
+
+      await expect(
+        page.getByRole('button', { name: /End stream/i }).filter({ hasText: /End stream/i })
+      ).toBeVisible({ timeout: 20000 });
+    });
+
+    await AllureReporter.step(
+      'Validate empty/whitespace Send state, submit two comments, and verify left alignment',
+      async () => {
+        const commentToggle = page
+          .locator('button[aria-label="Comment"], button[aria-label="Show floating comments"]')
+          .first();
+        await expect(commentToggle).toBeVisible({ timeout: 10000 });
+        await commentToggle.click();
+
+        const commentInput = page.getByPlaceholder('Write a comment…');
+        await expect(commentInput).toBeVisible({ timeout: 5000 });
+        const sendBtn = commentInput.locator('xpath=ancestor::div[1]').locator('button').last();
+
+        await expect(sendBtn).toBeDisabled();
+        await commentInput.fill('   ');
+        await expect(sendBtn).toBeDisabled();
+
+        await commentInput.fill(commentOne);
+        await expect(sendBtn).toBeEnabled();
+        await sendBtn.click();
+        await expect(page.getByText(commentOne)).toBeVisible({ timeout: 10000 });
+
+        await commentInput.fill(commentTwo);
+        await commentInput.press('Enter');
+        await expect(page.getByText(commentTwo)).toBeVisible({ timeout: 10000 });
+
+        const stackContainer = page
+          .getByText(commentTwo)
+          .locator('xpath=ancestor::div[contains(@class, "items-start")][1]');
+        await expect(stackContainer).toBeVisible({ timeout: 5000 });
+      }
+    );
+
+    await AllureReporter.step('End stream cleanly', async () => {
+      const miniBarEndBtn = page.locator('button[aria-label="End stream"]').first();
+      await expect(miniBarEndBtn).toBeVisible({ timeout: 5000 });
+      await miniBarEndBtn.click();
+    });
+  });
 });
