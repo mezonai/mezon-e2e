@@ -28,6 +28,8 @@ test.describe('Voice Channel - Send Flower', () => {
   const directFriendsUrl = joinUrlPaths(WEBSITE_CONFIGS.MEZON.baseURL, ROUTES.DIRECT_FRIENDS);
 
   async function readBalance(page: Page): Promise<number> {
+    await page.keyboard.press('Escape').catch(() => {});
+    await new ClanPage(page).closeAllModals();
     const sendTokenModal = new SendTokenModal(page);
     await sendTokenModal.openShortProfileFromFooter();
     const balance = await sendTokenModal.getBalanceFromShortProfile();

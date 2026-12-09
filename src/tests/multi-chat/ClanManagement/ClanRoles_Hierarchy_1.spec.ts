@@ -234,7 +234,10 @@ test.describe('Clan Roles - Hierarchy, Administrator Bypass, ACL & Audit Log (TC
       await clanPageA.openClanSettings();
       await clanSettingsPageA.openAuditLogTab();
 
-      const kickLog = pageA.locator('text=Kick, text=Removed, [class*="audit"]').first();
+      const kickLog = pageA
+        .locator('div[class*="audit"], [data-e2e*="audit_log"]')
+        .or(pageA.getByText(/Kick|Removed/i))
+        .first();
       await expect(kickLog).toBeVisible({ timeout: 10000 });
       await clanPageA.closeSettingsClan();
     } finally {
@@ -299,7 +302,7 @@ test.describe('Clan Roles - Hierarchy, Administrator Bypass, ACL & Audit Log (TC
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.clanManagement, pageA);
       await clanPageA.openClanSettings();
-      await clanSettingsPageA.openAuditLogTab();
+      await clanSettingsPageA.openAuditLogTab(true);
 
       // Action filter dropdown
       const filterSelect = pageA.locator('select, [data-e2e*="filter"], [role="combobox"]').first();

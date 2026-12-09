@@ -66,7 +66,7 @@ test.describe('Upload File - PDF Viewer Modal', () => {
     await clanPage.closeAllModals();
 
     await AllureReporter.step('Upload PDF file and send message', async () => {
-      const fileInput = page.locator('input[type="file"]').first();
+      const fileInput = page.locator('#preview_img, input[type="file"]').first();
       await fileInput.setInputFiles(pdfPath);
       await page.waitForTimeout(1000);
       await messageHelpers.sendTextMessage('Attached sample PDF');
@@ -80,9 +80,19 @@ test.describe('Upload File - PDF Viewer Modal', () => {
           .filter({ hasText: 'sample-e2e-doc.pdf' })
           .last();
         await expect(pdfAttachment).toBeVisible({ timeout: 15000 });
-        await pdfAttachment.hover();
-        const viewBtn = pdfAttachment.locator('button:has-text("View")').first();
-        await expect(viewBtn).toBeVisible({ timeout: 5000 });
+        await expect(pdfAttachment.getByText(/size:/i).first()).toBeVisible({ timeout: 15000 });
+        const pdfCard = pdfAttachment
+          .locator('[role="button"]')
+          .filter({ hasText: 'sample-e2e-doc.pdf' })
+          .first();
+        const viewBtn = pdfAttachment
+          .locator('button[title="View PDF"], button:has-text("View")')
+          .first();
+        await expect(async () => {
+          await page.mouse.move(0, 0);
+          await pdfCard.hover();
+          await expect(viewBtn).toBeVisible({ timeout: 2000 });
+        }).toPass({ timeout: 12000, intervals: [500, 1000] });
         await viewBtn.click();
 
         const closeBtn = page.locator('button[title="Close (Esc)"]').first();

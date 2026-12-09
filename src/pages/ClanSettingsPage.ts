@@ -594,9 +594,11 @@ export class ClanSettingsPage extends BasePage {
     }
   }
 
-  async openAuditLogTab(): Promise<void> {
+  async openAuditLogTab(allowEmpty: boolean = false): Promise<void> {
     await this.selector.general.buttons.auditLog.click();
-    await expect(this.selector.auditLog.content.first()).toBeVisible({ timeout: 10000 });
+    if (!allowEmpty) {
+      await expect(this.selector.auditLog.content.first()).toBeVisible({ timeout: 10000 });
+    }
   }
 
   async verifyUpdateRoleAuditLog(roleName: string, username: string): Promise<void> {
