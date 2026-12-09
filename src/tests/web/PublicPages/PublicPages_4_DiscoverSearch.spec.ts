@@ -40,12 +40,18 @@ test.describe('Public & Discover Portals - Clans Search & Filter Interactions', 
     );
 
     await AllureReporter.step('Toggle Verified filter checkbox if present', async () => {
-      const verifiedCheckbox = page.locator('input[type="checkbox"]').first();
+      const verifiedCheckbox = page
+        .locator('label')
+        .filter({ hasText: /Verified/i })
+        .locator('input[type="checkbox"]:visible')
+        .first()
+        .or(page.locator('input[type="checkbox"]:visible').first());
       if (await verifiedCheckbox.isVisible({ timeout: 3000 }).catch(() => false)) {
         const initial = await verifiedCheckbox.isChecked();
         await verifiedCheckbox.click();
-        expect(await verifiedCheckbox.isChecked()).toBe(!initial);
+        await expect(verifiedCheckbox).toBeChecked({ checked: !initial, timeout: 5000 });
         await verifiedCheckbox.click();
+        await expect(verifiedCheckbox).toBeChecked({ checked: initial, timeout: 5000 });
       }
     });
   });

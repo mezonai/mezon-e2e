@@ -59,16 +59,20 @@ test.describe('Channel Messages - Message Translation (PR #14329)', () => {
     });
 
     const msgLocator = page
-      .locator('[data-e2e="chat-channel_message-message_item"]')
+      .locator('[data-e2e="message-item"]')
       .filter({ hasText: uniqueText })
       .last();
     await expect(msgLocator).toBeVisible({ timeout: 10000 });
 
     await AllureReporter.step('Open context menu and click Translate Message', async () => {
       await msgLocator.click({ button: 'right' });
-      const translateItem = page.getByText(/Translate Message|Dịch tin nhắn/i).first();
+      const translateItem = page
+        .locator('[role="menuitem"], .contexify_item')
+        .filter({ hasText: /Translate Message|Dịch tin nhắn/i })
+        .first();
       await expect(translateItem).toBeVisible({ timeout: 5000 });
       await translateItem.click();
+      await page.keyboard.press('Escape').catch(() => {});
     });
 
     const translationBox = msgLocator.locator('[data-testid="message-translation"]').first();
@@ -80,7 +84,7 @@ test.describe('Channel Messages - Message Translation (PR #14329)', () => {
           .locator('button[aria-label="Hide translation"], button[aria-label*="Ẩn"]')
           .first();
         await expect(hideBtn).toBeVisible({ timeout: 10000 });
-        await hideBtn.click();
+        await hideBtn.click({ force: true });
         await expect(translationBox).toBeHidden({ timeout: 5000 });
       }
     );
@@ -119,21 +123,30 @@ test.describe('Channel Messages - Message Translation (PR #14329)', () => {
     const uniqueText = `Translate toggle test ${Date.now()}`;
     await messagePage.sendMessageInCurrentChannel(uniqueText);
 
+    const translatedMarker = 'Xin chào kiểm thử dịch';
     const msgLocator = page
-      .locator('[data-e2e="chat-channel_message-message_item"]')
-      .filter({ hasText: uniqueText })
+      .locator('[data-e2e="message-item"]')
+      .filter({ hasText: new RegExp(`${uniqueText}|${translatedMarker}`) })
       .last();
     await expect(msgLocator).toBeVisible({ timeout: 10000 });
 
-    await msgLocator.click({ button: 'right' });
-    await page
-      .getByText(/Translate Message|Dịch tin nhắn/i)
-      .first()
-      .click();
+    const translateItem = page
+      .locator('[role="menuitem"], .contexify_item')
+      .filter({ hasText: /Translate Message|Dịch tin nhắn/i })
+      .first();
+
+    await expect(async () => {
+      await page.keyboard.press('Escape').catch(() => {});
+      await msgLocator.click({ button: 'right' });
+      await expect(translateItem).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 12000, intervals: [500, 1000] });
+
+    await translateItem.click();
+    await page.keyboard.press('Escape').catch(() => {});
 
     const translationBox = msgLocator.locator('[data-testid="message-translation"]').first();
     await expect(translationBox).toBeVisible({ timeout: 10000 });
-    await expect(msgLocator).toContainText('Xin chào kiểm thử dịch', { timeout: 10000 });
+    await expect(msgLocator).toContainText(translatedMarker, { timeout: 10000 });
 
     await AllureReporter.step('Toggle Show original and Show translation', async () => {
       const showOriginalBtn = translationBox
@@ -150,7 +163,7 @@ test.describe('Channel Messages - Message Translation (PR #14329)', () => {
         .first();
       await expect(showTranslationBtn).toBeVisible({ timeout: 5000 });
       await showTranslationBtn.click();
-      await expect(msgLocator).toContainText('Xin chào kiểm thử dịch');
+      await expect(msgLocator).toContainText(translatedMarker);
     });
 
     await AllureReporter.step('Change target language and copy translation', async () => {
@@ -185,13 +198,19 @@ test.describe('Channel Messages - Message Translation (PR #14329)', () => {
       tag: ['channel-message', 'translation', 'spoiler', 'pr-14329'],
     });
 
-    const messagePage = new MessagePage(page);
-    const spoilerText = `||spoiler secret ${Date.now()}||`;
-    await messagePage.sendMessageInCurrentChannel(spoilerText);
+    const uniqueSpoiler = `spoiler secret ${Date.now()}`;
+    const spoilerText = `||${uniqueSpoiler}||`;
+    const composer = page
+      .locator('[data-e2e="mention-input"], [contenteditable="true"], div[role="textbox"]')
+      .first();
+    await expect(composer).toBeVisible({ timeout: 10000 });
+    await composer.click();
+    await composer.fill(spoilerText);
+    await composer.press('Enter');
 
     const msgLocator = page
-      .locator('[data-e2e="chat-channel_message-message_item"]')
-      .filter({ hasText: /spoiler secret/ })
+      .locator('[data-e2e="message-item"]')
+      .filter({ hasText: uniqueSpoiler })
       .last();
     await expect(msgLocator).toBeVisible({ timeout: 10000 });
 

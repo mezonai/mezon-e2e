@@ -184,7 +184,8 @@ test.describe('Channel Management - Settings Navigation, Webhook Modal & Discard
             .isVisible({ timeout: 3000 })
             .catch(() => false)
         ) {
-          await channelSettings.selector.side_bar_buttons.integrations.click();
+          await page.waitForTimeout(300);
+          await channelSettings.selector.side_bar_buttons.integrations.click({ force: true });
           await page.waitForTimeout(500);
 
           const newWebhookBtn = channelSettings.selector.webhook.new_webhook_button.or(
