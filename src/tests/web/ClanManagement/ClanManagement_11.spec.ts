@@ -89,13 +89,17 @@ test.describe('Clan Management - Sidebar Navigation and Settings Exit', () => {
 
     await AllureReporter.step('Open Clan Settings and exit cleanly', async () => {
       await clanPage.openClanSettings();
-      await expect(clanPage.selector.clanSettings.settings_page).toBeVisible({ timeout: 10000 });
+      await expect(clanPage.selector.clanSettings.buttons.sidebarItem.first()).toBeVisible({
+        timeout: 10000,
+      });
 
       const exitBtn = clanPage.selector.buttons.exitSettings.or(
         clanPage.selector.buttons.closeSettingClan
       );
       await exitBtn.click();
-      await expect(clanPage.selector.clanSettings.settings_page).toBeHidden({ timeout: 5000 });
+      await expect(clanPage.selector.clanSettings.buttons.sidebarItem.first()).toBeHidden({
+        timeout: 5000,
+      });
     });
   });
 

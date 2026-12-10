@@ -106,6 +106,7 @@ export class ClanFactory {
           );
           return;
         }
+        await clanPage.closeSettingsClanIfOpen().catch(() => {});
       }
     }
 
