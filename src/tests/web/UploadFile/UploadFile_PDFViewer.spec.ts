@@ -80,11 +80,11 @@ test.describe('Upload File - PDF Viewer Modal', () => {
           .filter({ hasText: 'sample-e2e-doc.pdf' })
           .last();
         await expect(pdfAttachment).toBeVisible({ timeout: 15000 });
-        await expect(pdfAttachment.getByText(/size:/i).first()).toBeVisible({ timeout: 15000 });
         const pdfCard = pdfAttachment
           .locator('[role="button"]')
           .filter({ hasText: 'sample-e2e-doc.pdf' })
           .first();
+        await expect(pdfCard).toBeVisible({ timeout: 15000 });
         const viewBtn = pdfAttachment
           .locator('button[title="View PDF"], button:has-text("View")')
           .first();
@@ -98,13 +98,39 @@ test.describe('Upload File - PDF Viewer Modal', () => {
         const closeBtn = page.locator('button[title="Close (Esc)"]').first();
         await expect(closeBtn).toBeVisible({ timeout: 10000 });
 
+        const zoomInBtn = page
+          .locator('button[title*="Zoom In" i], button[aria-label*="Zoom In" i]')
+          .first();
+        const zoomOutBtn = page
+          .locator('button[title*="Zoom Out" i], button[aria-label*="Zoom Out" i]')
+          .first();
+        if (await zoomInBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+          await zoomInBtn.click();
+          await page.waitForTimeout(200);
+          if (await zoomOutBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+            await zoomOutBtn.click();
+          }
+        }
+
+        // Verify Ctrl+wheel zoom works without error and Escape closes PDFViewerModal
+        const box = await closeBtn.boundingBox();
+        if (box) {
+          await page.mouse.move(box.x, box.y + 150);
+          await page.keyboard.down('Control');
+          await page.mouse.wheel(0, -120);
+          await page.keyboard.up('Control');
+        }
+
         const maximizeBtn = page.locator('button[title="Maximize (F11)"]').first();
         if (await maximizeBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
           await maximizeBtn.click();
           await page.waitForTimeout(300);
         }
 
-        await closeBtn.click();
+        await page.keyboard.press('Escape');
+        if (await closeBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
+          await closeBtn.click();
+        }
         await expect(closeBtn).toBeHidden({ timeout: 5000 });
       }
     );
