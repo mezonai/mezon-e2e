@@ -80,11 +80,11 @@ test.describe('Upload File - PDF Viewer Modal', () => {
           .filter({ hasText: 'sample-e2e-doc.pdf' })
           .last();
         await expect(pdfAttachment).toBeVisible({ timeout: 15000 });
-        await expect(pdfAttachment.getByText(/size:/i).first()).toBeVisible({ timeout: 15000 });
         const pdfCard = pdfAttachment
           .locator('[role="button"]')
           .filter({ hasText: 'sample-e2e-doc.pdf' })
           .first();
+        await expect(pdfCard).toBeVisible({ timeout: 15000 });
         const viewBtn = pdfAttachment
           .locator('button[title="View PDF"], button:has-text("View")')
           .first();

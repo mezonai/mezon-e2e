@@ -87,7 +87,8 @@ test.describe('Channel Messages - Command Suggestions, Thread Permission & Nav S
       .last();
     await expect(msgItem).toBeVisible({ timeout: 10000 });
 
-    await messageHelpers.createThreadByMessage();
+    const threadName = `thread-${Date.now().toString(36)}`;
+    await messageHelpers.createThread(msgItem, threadName);
     await expect(page.locator('[data-e2e*="thread"], div[class*="thread"]').first()).toBeVisible({
       timeout: 10000,
     });

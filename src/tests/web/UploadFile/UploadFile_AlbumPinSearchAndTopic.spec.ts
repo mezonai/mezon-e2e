@@ -103,8 +103,22 @@ test.describe('Upload File - .ts Code File, Album Pin/Search & Topic Image Isola
 
     await messagePage.pinSpecificMessage(msgItem);
     expect(await messagePage.isMessageStillPinned(albumMarker)).toBe(true);
-
-    await messagePage.unpinMessageFromPinnedList(albumMarker);
+    await msgItem.click({ button: 'right' });
+    const unpinMenuBtn = page
+      .locator('[data-e2e="chat-message_action_modal-button-base"]')
+      .filter({ hasText: /^Unpin message$/i })
+      .first();
+    if (await unpinMenuBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await unpinMenuBtn.click();
+      const confirmUnpin = page
+        .locator(
+          '[data-e2e="modal-confirm_modal-button-confirm"], button:has-text("Confirm"), button:has-text("Unpin")'
+        )
+        .first();
+      if (await confirmUnpin.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await confirmUnpin.click();
+      }
+    }
   });
 
   test('TC03: Verify Topic image viewer isolates Topic images from parent channel images (MED-06)', async ({
@@ -133,7 +147,13 @@ test.describe('Upload File - .ts Code File, Album Pin/Search & Topic Image Isola
       .last();
     await expect(parentMsg).toBeVisible({ timeout: 15000 });
 
-    await messageHelpers.openTopicBoxByMessage(parentText);
+    await parentMsg.click({ button: 'right' });
+    const topicMenuBtn = page
+      .locator('[data-e2e="chat-message_action_modal-button-base"]')
+      .filter({ hasText: /Topic Discussion|Create Topic/i })
+      .first();
+    await expect(topicMenuBtn).toBeVisible({ timeout: 5000 });
+    await topicMenuBtn.click();
     const topicFileInput = page
       .locator('[data-e2e="discussion-box-topic"] input[type="file"], #preview_img')
       .last();

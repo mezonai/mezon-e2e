@@ -138,7 +138,7 @@ test.describe('Upload File - Large/Resume, Video Resilience, Search Album, Audio
       page.locator(generateE2eSelector('message.item')).filter({ hasText: marker }).last()
     ).toBeVisible({ timeout: 15000 });
 
-    await messagePage.openSearchModalbyClickSearchButton();
+    await messagePage.openSearchModalbyPressCtrlK();
     const searchInput = page.locator('input[placeholder*="Search" i]').first();
     if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
       await searchInput.fill(marker);

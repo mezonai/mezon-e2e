@@ -165,6 +165,7 @@ test.describe('Channel Messages - Extended Markdown, Rich Paste, Long Message Sp
         await expect(cancelBtn).toBeHidden({ timeout: 5000 });
         expect(await composer.innerText()).toContain(`${txtToken}_HEAD`);
 
+        await composer.click();
         await page.keyboard.press('Enter');
         await expect(convertBtn).toBeVisible({ timeout: 8000 });
         await convertBtn.click();
