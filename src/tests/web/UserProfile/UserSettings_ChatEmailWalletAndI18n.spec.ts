@@ -63,8 +63,8 @@ test.describe('User Settings - Chat Switches, Email OTP Modal, Wallet Format & i
     await profilePage.openAccountTab();
 
     const editEmailBtn = page
-      .locator('button')
-      .filter({ hasText: /^(Edit|Add Email|Add)$/i })
+      .locator('[data-e2e="user_setting-account-set_email"]')
+      .or(page.locator('div, button').filter({ hasText: /^(Set Email|Add Email)$/i }))
       .first();
     if (await editEmailBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await editEmailBtn.click();

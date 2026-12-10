@@ -63,9 +63,7 @@ test.describe('Stream Channel - Publisher & Viewer Controls and Host End Stream'
         }),
         pageA
       );
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await currentFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step('User A creates stream channel and starts live stream', async () => {

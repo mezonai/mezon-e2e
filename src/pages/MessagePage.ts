@@ -536,7 +536,12 @@ export class MessagePage extends BasePage {
     await this.selector.saveGroupNameButton.click({ force: true });
 
     const updatedGroupHeader = this.selector.groupName
-      .or(this.page.locator('[title="Click to edit group"], [aria-label="Click to edit group"]'))
+      .filter({ hasText: groupName })
+      .or(
+        this.page
+          .locator('[title="Click to edit group"], [aria-label="Click to edit group"]')
+          .filter({ hasText: groupName })
+      )
       .or(
         this.page.locator(
           `div:has-text("${groupName}"), p:has-text("${groupName}"), span:has-text("${groupName}")`
@@ -561,7 +566,14 @@ export class MessagePage extends BasePage {
 
   async pinLastMessage() {
     const lastMessage = this.selector.messages.last();
+    await expect(lastMessage).toBeVisible({ timeout: 10000 });
+    await lastMessage.scrollIntoViewIfNeeded().catch(() => {});
     await lastMessage.click({ button: 'right' });
+    if (!(await this.selector.pinMessageButton.isVisible({ timeout: 3000 }).catch(() => false))) {
+      await this.page.keyboard.press('Escape').catch(() => {});
+      await lastMessage.click({ button: 'right', force: true });
+    }
+    await expect(this.selector.pinMessageButton).toBeVisible({ timeout: 5000 });
     await this.selector.pinMessageButton.click();
     await this.selector.confirmPinMessageButton.click();
   }
@@ -647,9 +659,19 @@ export class MessagePage extends BasePage {
   async deleteLastMessage() {
     const lastMessage = this.selector.messages.last();
     await expect(lastMessage).toBeVisible({ timeout: 5000 });
+    await lastMessage.scrollIntoViewIfNeeded().catch(() => {});
     await lastMessage.click({ button: 'right' });
-    await expect(this.selector.deleteMessageButton).toBeVisible({ timeout: 3000 });
-    await this.selector.deleteMessageButton.click();
+    if (
+      !(await this.selector.deleteMessageButton.isVisible({ timeout: 3000 }).catch(() => false))
+    ) {
+      await this.page.keyboard.press('Escape').catch(() => {});
+      await lastMessage.click({ button: 'right', force: true });
+    }
+    await expect(this.selector.deleteMessageButton).toBeVisible({ timeout: 5000 });
+    await this.selector.deleteMessageButton.scrollIntoViewIfNeeded().catch(() => {});
+    await this.selector.deleteMessageButton.click({ force: true }).catch(async () => {
+      await this.selector.deleteMessageButton.evaluate(el => (el as HTMLElement).click());
+    });
     await expect(this.selector.confirmDeleteMessageButton).toBeVisible({ timeout: 3000 });
     await this.selector.confirmDeleteMessageButton.click();
   }
@@ -721,10 +743,15 @@ export class MessagePage extends BasePage {
   async openGroupFromName(name: string) {
     const messagePage = new MessagePage(this.page);
     const groupLocator = messagePage.selector.groupNamesInDM
+      .or(messagePage.selector.groupName)
       .filter({ hasText: name.slice(0, 20) })
       .first();
+    if (!(await groupLocator.isVisible({ timeout: 5000 }).catch(() => false))) {
+      await this.page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+    }
     await expect(groupLocator).toBeVisible({ timeout: 10000 });
-    await groupLocator.first().click();
+    await groupLocator.scrollIntoViewIfNeeded().catch(() => {});
+    await groupLocator.click();
   }
 
   async updateAvatarForGroup(groupName: string): Promise<void> {
@@ -1241,16 +1268,17 @@ export class MessagePage extends BasePage {
       }
     }
 
-    const userLocator = this.selector.secondarySideBar.member.item.filter({
-      has: this.page.locator('span').filter({ hasText: username }),
-    });
+    const userLocator = this.selector.secondarySideBar.member.item
+      .filter({ hasText: username })
+      .first();
 
     await expect(userLocator).toBeVisible({ timeout: 5000 });
     await userLocator.click({ button: 'right' });
 
     const popup = this.page
       .locator('div.contexify.z-50.rounded-lg.border-theme-primary')
-      .or(this.page.locator('.contexify'));
+      .or(this.page.locator('.contexify'))
+      .first();
     await expect(popup).toBeVisible({ timeout: 5000 });
 
     const removeUserButton = popup
@@ -1261,7 +1289,16 @@ export class MessagePage extends BasePage {
       .or(popup.getByText(/^kick/i));
 
     await expect(removeUserButton.first()).toBeVisible({ timeout: 3000 });
-    await removeUserButton.first().click();
+    await removeUserButton
+      .first()
+      .scrollIntoViewIfNeeded()
+      .catch(() => {});
+    await removeUserButton
+      .first()
+      .click({ force: true })
+      .catch(async () => {
+        await removeUserButton.first().evaluate(el => (el as HTMLElement).click());
+      });
 
     const confirmBtn = this.page
       .locator(generateE2eSelector('modal.confirm_modal.button.confirm'))
@@ -1494,9 +1531,17 @@ export class MessagePage extends BasePage {
   async markMessageAsUnread(username: string) {
     const lastMessage = this.selector.messages.filter({ hasText: username }).last();
     await expect(lastMessage).toBeVisible({ timeout: 5000 });
+    await lastMessage.scrollIntoViewIfNeeded().catch(() => {});
     await lastMessage.click({ button: 'right' });
-    await expect(this.selector.markAsUnreadButton).toBeVisible({ timeout: 3000 });
-    await this.selector.markAsUnreadButton.click();
+    if (!(await this.selector.markAsUnreadButton.isVisible({ timeout: 2500 }).catch(() => false))) {
+      await this.page.keyboard.press('Escape').catch(() => {});
+      await lastMessage.click({ button: 'right', force: true });
+    }
+    await expect(this.selector.markAsUnreadButton).toBeVisible({ timeout: 5000 });
+    await this.selector.markAsUnreadButton.scrollIntoViewIfNeeded().catch(() => {});
+    await this.selector.markAsUnreadButton.click({ force: true }).catch(async () => {
+      await this.selector.markAsUnreadButton.evaluate(el => (el as HTMLElement).click());
+    });
     await expect(this.selector.markAsUnreadButton).toBeHidden({ timeout: 3000 });
   }
 
@@ -1706,8 +1751,13 @@ export class MessagePage extends BasePage {
     const pollCard = this.selector.polls.card;
 
     await this.scrollChatToBottom();
-    await pollCard.question.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
-    await expect(pollCard.question).toContainText(question.trim(), { timeout: 15000 });
+    const targetQuestion = this.page
+      .locator('[data-e2e="poll-card-question"]')
+      .filter({ hasText: question.trim() })
+      .last();
+    await expect(targetQuestion.or(pollCard.question).last()).toContainText(question.trim(), {
+      timeout: 15000,
+    });
 
     for (let i = 0; i < answers.length; i++) {
       const answerLocator = pollCard.answer.nth(i);

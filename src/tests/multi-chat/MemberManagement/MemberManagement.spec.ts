@@ -31,7 +31,7 @@ test.describe('Member Management - Role Assignment and Cache Refresh', () => {
     sequential: setupDualUsersSequentially,
   };
   // const setupBeforeEach = setupModes.parallel;
-  const setupBeforeEach = setupModes.sequential;
+  const setupBeforeEach = setupModes.parallel;
 
   test.beforeEach(async ({ dual }) => {
     await setupBeforeEach(dual, accountA, accountB, directFriendsUrl);
@@ -73,9 +73,7 @@ test.describe('Member Management - Role Assignment and Cache Refresh', () => {
 
       await clanFactory.setupClan(ClanSetupHelper.configs.memberManagement, pageA);
       clanCreated = true;
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
 
       await clanPageA.openMemberListSetting();
       const memberRows = clanPageA.selector.member.settings.userContainer;
@@ -253,33 +251,8 @@ test.describe('Member Management - Role Assignment and Cache Refresh', () => {
     const unique = Date.now().toString(36).slice(-6);
     const roleName = `Role-${unique}`.slice(0, 20);
 
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-
-    await AllureReporter.step(MULTI_CHAT_STEPS.acceptFriendRequest, async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
-
-    await AllureReporter.step(MULTI_CHAT_STEPS.verifyMutualFriends, async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
+    await AllureReporter.step('Ensure mutual friends', async () => {
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
     });
 
     const clanFactory = new ClanFactory();
@@ -294,9 +267,7 @@ test.describe('Member Management - Role Assignment and Cache Refresh', () => {
     });
 
     await AllureReporter.step(MULTI_CHAT_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step('Add role for user B and verify user B has new role', async () => {
@@ -360,33 +331,8 @@ test.describe('Member Management - Role Assignment and Cache Refresh', () => {
     const unique = Date.now().toString(36).slice(-6);
     const roleName = `Role-${unique}`.slice(0, 20);
 
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-
-    await AllureReporter.step(MULTI_CHAT_STEPS.acceptFriendRequest, async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
-
-    await AllureReporter.step(MULTI_CHAT_STEPS.verifyMutualFriends, async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
+    await AllureReporter.step('Ensure mutual friends', async () => {
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
     });
 
     const clanFactory = new ClanFactory();
@@ -401,9 +347,7 @@ test.describe('Member Management - Role Assignment and Cache Refresh', () => {
     });
 
     await AllureReporter.step(MULTI_CHAT_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step('Add role for user B from short profile', async () => {
@@ -462,33 +406,8 @@ test.describe('Member Management - Role Assignment and Cache Refresh', () => {
     const roleName = `Role-${unique}`.slice(0, 20);
     let roleStyle: any;
 
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-
-    await AllureReporter.step(MULTI_CHAT_STEPS.acceptFriendRequest, async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
-
-    await AllureReporter.step(MULTI_CHAT_STEPS.verifyMutualFriends, async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
+    await AllureReporter.step('Ensure mutual friends', async () => {
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
     });
 
     const clanFactory = new ClanFactory();
@@ -507,9 +426,7 @@ test.describe('Member Management - Role Assignment and Cache Refresh', () => {
     );
 
     await AllureReporter.step(MULTI_CHAT_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step('Add role for user B from short profile', async () => {
@@ -601,33 +518,8 @@ test.describe('Member Management - Role Assignment and Cache Refresh', () => {
     const roleName = `Role-${unique}`.slice(0, 20);
     let roleStyle: any;
 
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-
-    await AllureReporter.step(MULTI_CHAT_STEPS.acceptFriendRequest, async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
-
-    await AllureReporter.step(MULTI_CHAT_STEPS.verifyMutualFriends, async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
+    await AllureReporter.step('Ensure mutual friends', async () => {
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
     });
 
     const clanFactory = new ClanFactory();
@@ -646,9 +538,7 @@ test.describe('Member Management - Role Assignment and Cache Refresh', () => {
     );
 
     await AllureReporter.step(MULTI_CHAT_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step('Add role for user B and verify user B has new role', async () => {

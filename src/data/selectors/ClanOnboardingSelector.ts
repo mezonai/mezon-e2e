@@ -115,7 +115,7 @@ export default class ClanOnboardingSelector {
   };
 
   readonly clanGuidePage = {
-    sidebar: this.page.locator(generateE2eSelector('clan_page.side_bar.button.clan_guide')),
+    sidebar: this.page.locator(generateE2eSelector('clan_page.side_bar.button.clan_guide')).first(),
     questionLabel: this.page.locator(GUIDE_LABEL_SELECTOR, {
       hasText: 'Questions',
     }),

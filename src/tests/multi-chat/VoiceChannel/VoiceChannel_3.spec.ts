@@ -60,9 +60,7 @@ test.describe('Voice Channel - Send Flower', () => {
     });
 
     await AllureReporter.step('User A invites User B to clan and User B accepts it', async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step('Both users join the voice channel', async () => {

@@ -31,7 +31,7 @@ test.describe('Channel Messages - Edited Mentions and Banned User Restrictions',
     sequential: setupDualUsersSequentially,
   };
   // const setupBeforeEach = setupModes.parallel;
-  const setupBeforeEach = setupModes.sequential;
+  const setupBeforeEach = setupModes.parallel;
 
   test.beforeEach(async ({ dual }) => {
     await setupBeforeEach(dual, accountA, accountB, directFriendsUrl);
@@ -88,9 +88,7 @@ test.describe('Channel Messages - Edited Mentions and Banned User Restrictions',
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       await clanPageA.unbanUserByName(userNameB);
       await clanPageA.openChannelByName('general');
       await clanPageB.openChannelByName('general');
@@ -169,9 +167,7 @@ test.describe('Channel Messages - Edited Mentions and Banned User Restrictions',
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       await clanPageA.unbanUserByName(userNameB);
       await clanPageB.openChannelByName('general');
     });
@@ -226,9 +222,7 @@ test.describe('Channel Messages - Edited Mentions and Banned User Restrictions',
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       await clanPageA.unbanUserByName(userNameB);
     });
     let duration: number | null;
@@ -291,9 +285,7 @@ test.describe('Channel Messages - Edited Mentions and Banned User Restrictions',
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       await clanPageA.unbanUserByName(userNameB);
       await clanPageB.openChannelByName('general');
     });
@@ -360,9 +352,7 @@ test.describe('Channel Messages - Edited Mentions and Banned User Restrictions',
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       await clanPageA.unbanUserByName(userNameB);
       await clanPageB.openChannelByName('general');
     });
@@ -427,9 +417,7 @@ test.describe('Channel Messages - Edited Mentions and Banned User Restrictions',
     await AllureReporter.step('User A create clan, invite User B and User B joins', async () => {
       await clanFactoryRole.setupClan(ClanSetupHelper.configs.channelMessage1, pageA);
       await pageA.goto(clanFactoryRole.getClanUrl(), { waitUntil: 'domcontentloaded' });
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactoryRole.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       await clanPageA.unbanUserByName(userNameB);
     });
 

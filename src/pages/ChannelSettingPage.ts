@@ -830,6 +830,10 @@ export class ChannelSettingPage extends BasePage {
     if (
       !(await clanSeletor.clanSettings.settings_page
         .isVisible({ timeout: 1000 })
+        .catch(() => false)) &&
+      !(await clanSeletor.clanSettings.buttons.sidebarItem
+        .first()
+        .isVisible({ timeout: 500 })
         .catch(() => false))
     ) {
       await clanSeletor.buttons.clanName

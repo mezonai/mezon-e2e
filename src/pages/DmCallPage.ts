@@ -16,6 +16,7 @@ export class DmCallPage {
     // DmCalling and ModalCall controls:
     // Green buttons are only present during an incoming call (video answer, audio answer).
     this.answerButton = page
+      .locator('div[class*="fixed"]')
       .locator(
         'div.rounded-full[class*="bg-green"], button.rounded-full[class*="bg-green"], [class*="bg-green-500"].rounded-full'
       )

@@ -47,19 +47,21 @@ export default class ClanSelector {
       generateE2eSelector('clan_page.modal.invite_people.user_item.button.invite')
     ),
     closeInviteModal: this.page.locator(BASE_BUTTON_SELECTOR, { hasText: '×' }),
-    eventButton: this.page.locator(generateE2eSelector('clan_page.side_bar.button.events')),
+    eventButton: this.page.locator(generateE2eSelector('clan_page.side_bar.button.events')).first(),
     saveChanges: this.page
       .locator(generateE2eSelector('clan_page.settings.overview.button.save_changes'))
       .or(this.page.locator(BASE_BUTTON_SELECTOR, { hasText: /Save( Changes)?/i }))
       .or(this.page.locator('button').filter({ hasText: /^Save( Changes)?$/i })),
     exitSettings: this.page.locator(generateE2eSelector('clan_page.settings.button.exit')),
-    memberListButton: this.page.locator(generateE2eSelector('clan_page.side_bar.button.members')),
+    memberListButton: this.page
+      .locator(generateE2eSelector('clan_page.side_bar.button.members'))
+      .first(),
     invitePeopleFromChannel: this.page.locator(
       `${generateE2eSelector('onboarding.chat.guide_sections')} div:has-text("Invite your friends")`
     ),
-    channelManagementButton: this.page.locator(
-      generateE2eSelector('clan_page.side_bar.button.channels')
-    ),
+    channelManagementButton: this.page
+      .locator(generateE2eSelector('clan_page.side_bar.button.channels'))
+      .first(),
     clanSettings: this.page.locator(CLAN_HEADER_MENU_ITEM_SELECTOR, {
       hasText: 'Clan Settings',
     }),

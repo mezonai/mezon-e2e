@@ -105,9 +105,7 @@ test.describe('Channel Messages - Search Filters', () => {
     });
 
     await AllureReporter.step(INVITE_MEMBER_STEP, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step(SEND_MESSAGE_STEP, async () => {
@@ -189,9 +187,7 @@ test.describe('Channel Messages - Search Filters', () => {
     });
 
     await AllureReporter.step(INVITE_MEMBER_STEP, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step(SEND_MESSAGE_STEP, async () => {
@@ -271,9 +267,7 @@ test.describe('Channel Messages - Search Filters', () => {
     });
 
     await AllureReporter.step(INVITE_MEMBER_STEP, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step(SEND_MESSAGE_STEP, async () => {

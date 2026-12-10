@@ -33,7 +33,7 @@ test.describe('Blocked Users - Forward Message Target Filtering', () => {
     sequential: setupDualUsersSequentially,
   };
   // const setupBeforeEach = setupModes.parallel;
-  const setupBeforeEach = setupModes.sequential;
+  const setupBeforeEach = setupModes.parallel;
 
   test.beforeEach(async ({ dual }) => {
     await setupBeforeEach(dual, accountA, accountB, directFriendsUrl, setupOptions);
@@ -97,9 +97,7 @@ test.describe('Blocked Users - Forward Message Target Filtering', () => {
     });
 
     await test.step(BLOCK_USER_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await test.step(BLOCK_USER_STEPS.blockUser, async () => {
@@ -170,9 +168,7 @@ test.describe('Blocked Users - Forward Message Target Filtering', () => {
     });
 
     await test.step(BLOCK_USER_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await test.step(BLOCK_USER_STEPS.blockUser, async () => {
@@ -335,9 +331,7 @@ test.describe('Blocked Users - Forward Message Target Filtering', () => {
     });
 
     await test.step(BLOCK_USER_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await test.step(BLOCK_USER_STEPS.blockUser, async () => {
