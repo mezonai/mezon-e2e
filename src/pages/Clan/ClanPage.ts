@@ -155,6 +155,7 @@ export class ClanPage extends BasePage {
   }
 
   async clickCreateClanButton(): Promise<boolean> {
+    await this.closeSettingsClanIfOpen().catch(() => {});
     const goToFriendBtn = this.page.locator('button:has-text("Go to Friend Page")').first();
     if (await goToFriendBtn.isVisible({ timeout: 500 }).catch(() => false)) {
       await goToFriendBtn.click({ force: true }).catch(() => {});
@@ -613,12 +614,18 @@ export class ClanPage extends BasePage {
   }
 
   async openClanSettings(): Promise<boolean> {
+    const settingsContentLocator = this.page
+      .locator(
+        '[data-e2e="clan_page-settings-sidebar-item"], [data-e2e="user_setting-account-exit_setting"], [data-e2e="clan_page-settings-button-exit"]'
+      )
+      .first();
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         if (
-          await this.selector.clanSettings.settings_page
+          (await this.selector.clanSettings.settings_page
             .isVisible({ timeout: 1000 })
-            .catch(() => false)
+            .catch(() => false)) ||
+          (await settingsContentLocator.isVisible({ timeout: 500 }).catch(() => false))
         ) {
           return true;
         }
@@ -655,14 +662,15 @@ export class ClanPage extends BasePage {
         }
 
         await clanSettingsBtn.click();
-        await expect(this.selector.clanSettings.settings_page).toBeVisible({ timeout: 10000 });
+        await expect(settingsContentLocator).toBeVisible({ timeout: 10000 });
         return true;
       } catch (error) {
         if (attempt === 1) {
           console.error(`Error opening clan settings: ${error}`);
+          await this.closeSettingsClanIfOpen().catch(() => {});
           return false;
         }
-        await this.page.keyboard.press('Escape').catch(() => {});
+        await this.closeSettingsClanIfOpen().catch(() => {});
         await this.page.waitForTimeout(500);
       }
     }
@@ -2485,9 +2493,8 @@ export class ClanPage extends BasePage {
     const reorderButton = this.selector.sidebar.button.dragChannel;
     await expect(reorderButton).toBeVisible({ timeout: 5000 });
     await reorderButton.click();
-    await expect(reorderButton).toHaveClass(/text-green-500/);
-    await expect(reorderButton).toHaveClass(/bg-green-500\/10/);
-    await expect(reorderButton).toHaveClass(/hover:bg-green-500\/20/);
+    await expect(reorderButton).toHaveClass(/(text-\[var\(--mz-accent|text-green-500)/);
+    await expect(reorderButton).toHaveClass(/(bg-\[var\(--mz-active|bg-green-500\/10)/);
 
     try {
       const categoryNames = this.selector.sidebar.categoryName;
@@ -2551,7 +2558,8 @@ export class ClanPage extends BasePage {
         )
         .toBe(true);
     } finally {
-      if ((await reorderButton.getAttribute('class'))?.includes('text-green-500')) {
+      const btnClass = (await reorderButton.getAttribute('class')) || '';
+      if (btnClass.includes('text-green-500') || btnClass.includes('--mz-accent')) {
         await reorderButton.click();
       }
     }
@@ -3842,12 +3850,17 @@ export class ClanPage extends BasePage {
 
   async closeSettingsClanIfOpen(): Promise<void> {
     const settingsPage = this.selector.clanSettings.settings_page;
+    const settingsSidebarItem = this.page
+      .locator('[data-e2e="clan_page-settings-sidebar-item"]')
+      .first();
     const closeBtn = this.selector.buttons.closeSettingClan
       .or(this.page.locator('[data-e2e*="exit_setting"], button:has-text("ESC")'))
       .first();
     if (
-      (await settingsPage.isVisible({ timeout: 1000 }).catch(() => false)) ||
-      (await closeBtn.isVisible({ timeout: 500 }).catch(() => false))
+      (await settingsPage.isVisible({ timeout: 500 }).catch(() => false)) ||
+      (await settingsSidebarItem.isVisible({ timeout: 500 }).catch(() => false)) ||
+      (await closeBtn.isVisible({ timeout: 500 }).catch(() => false)) ||
+      (await settingsPage.count().catch(() => 0)) > 0
     ) {
       await this.closeSettingsClan();
     }

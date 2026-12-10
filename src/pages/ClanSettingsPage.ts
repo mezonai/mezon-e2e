@@ -23,7 +23,7 @@ export class ClanSettingsPage extends BasePage {
     await clanMenuPanel.text.clanName.click();
     await clanMenuPanel.buttons.clanSettings.waitFor({ state: 'visible', timeout: 10000 });
     await clanMenuPanel.buttons.clanSettings.click();
-    await expect(this.selector.general.settings_page).toBeVisible({ timeout: 10000 });
+    await expect(this.selector.buttons.sidebarItem.first()).toBeVisible({ timeout: 10000 });
   }
 
   async openOverviewTab(): Promise<void> {

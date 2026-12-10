@@ -43,7 +43,14 @@ export class SendTokenModal extends BasePage {
   }
 
   async openTransactionHistoryFromShortProfile(): Promise<void> {
-    await this.page.waitForTimeout(3000);
+    const blockingOverlay = this.page.locator('div.fixed.inset-0.z-\\[1000\\]').first();
+    if (await blockingOverlay.isVisible({ timeout: 500 }).catch(() => false)) {
+      await blockingOverlay.waitFor({ state: 'hidden', timeout: 5000 }).catch(async () => {
+        await this.page.keyboard.press('Escape').catch(() => {});
+        await blockingOverlay.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+      });
+    }
+    await expect(this.selector.shortProfile.transactionHistoryRow).toBeVisible({ timeout: 5000 });
     await this.selector.shortProfile.transactionHistoryRow.click();
   }
 
