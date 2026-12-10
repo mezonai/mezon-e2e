@@ -62,9 +62,7 @@ test.describe('Channel Messages - Report Message Modal Flow', () => {
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await currentFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
   }
 

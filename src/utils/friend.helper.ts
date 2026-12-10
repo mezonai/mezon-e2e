@@ -15,7 +15,8 @@ export class FriendHelper {
     friendPageA: FriendPage,
     friendPageB: FriendPage,
     userNameA: string,
-    userNameB: string
+    userNameB: string,
+    options: { skipCreateDM?: boolean } = {}
   ): Promise<void> {
     const [isFriendA, isFriendB] = await Promise.all([
       friendPageA.checkFriendExists(userNameB).catch(() => false),
@@ -35,6 +36,8 @@ export class FriendHelper {
       await friendPageB.assertAllFriend(userNameA);
     }
 
-    await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
+    if (!options.skipCreateDM) {
+      await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
+    }
   }
 }

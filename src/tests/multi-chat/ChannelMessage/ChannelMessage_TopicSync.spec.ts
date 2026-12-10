@@ -70,9 +70,7 @@ test.describe('Channel Messages - Realtime Topic Discussion Sync', () => {
         }),
         pageA
       );
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await currentFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step(

@@ -38,7 +38,7 @@ test.describe('Channel Messages - Canvas Access and Voice Channel Join', () => {
     sequential: setupDualUsersSequentially,
   };
   // const setupBeforeEach = setupModes.parallel;
-  const setupBeforeEach = setupModes.sequential;
+  const setupBeforeEach = setupModes.parallel;
 
   test.beforeEach(async ({ dual }) => {
     await setupBeforeEach(dual, accountA, accountB, directFriendsUrl);
@@ -116,9 +116,7 @@ test.describe('Channel Messages - Canvas Access and Voice Channel Join', () => {
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.createCanvas, async () => {
@@ -218,9 +216,7 @@ test.describe('Channel Messages - Canvas Access and Voice Channel Join', () => {
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.createCanvas, async () => {
@@ -410,9 +406,7 @@ test.describe('Channel Messages - Canvas Access and Voice Channel Join', () => {
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step(
@@ -528,9 +522,7 @@ test.describe('Channel Messages - Canvas Access and Voice Channel Join', () => {
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       await clanPageB.openChannelByName('general');
     });
 

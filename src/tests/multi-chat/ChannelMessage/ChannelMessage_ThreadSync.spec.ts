@@ -70,9 +70,7 @@ test.describe('Channel Messages - Public Thread Sync & Private Thread Isolation'
         }),
         pageA
       );
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await currentFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step(

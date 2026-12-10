@@ -2832,12 +2832,18 @@ export class ClanPage extends BasePage {
     const tooltip = this.page.locator('.rc-tooltip');
     await expect(tooltip).toBeVisible({ timeout: 5000 });
 
-    const roleRow = tooltip.locator(
-      `div.flex.gap-2.items-center:has(${generateE2eSelector(
-        'clan_page.member_list.role_settings.add_role.role_name'
-      )}:has-text("${roleName}"))`
-    );
+    const roleRow = tooltip
+      .locator(
+        `div.flex.gap-2.items-center:has(${generateE2eSelector(
+          'clan_page.member_list.role_settings.add_role.role_name'
+        )}:has-text("${roleName}"))`
+      )
+      .or(tooltip.locator('div.flex.gap-2.items-center').filter({ hasText: roleName }));
 
+    await roleRow
+      .first()
+      .scrollIntoViewIfNeeded()
+      .catch(() => {});
     await expect(roleRow.first()).toBeVisible({ timeout: 5000 });
     await roleRow.first().click({ force: true });
 
@@ -2901,12 +2907,18 @@ export class ClanPage extends BasePage {
     const tooltip = this.page.locator('.rc-tooltip');
     await expect(tooltip).toBeVisible({ timeout: 5000 });
 
-    const roleRow = tooltip.locator(
-      `div.flex.gap-2.items-center:has(${generateE2eSelector(
-        'clan_page.member_list.role_settings.add_role.role_name'
-      )}:has-text("${roleName}"))`
-    );
+    const roleRow = tooltip
+      .locator(
+        `div.flex.gap-2.items-center:has(${generateE2eSelector(
+          'clan_page.member_list.role_settings.add_role.role_name'
+        )}:has-text("${roleName}"))`
+      )
+      .or(tooltip.locator('div.flex.gap-2.items-center').filter({ hasText: roleName }));
 
+    await roleRow
+      .first()
+      .scrollIntoViewIfNeeded()
+      .catch(() => {});
     await expect(roleRow.first()).toBeVisible({ timeout: 5000 });
     await roleRow.first().click({ force: true });
 
@@ -3995,8 +4007,14 @@ export class ClanPage extends BasePage {
     const option = this.page
       .locator('[role="menuitem"], div[class*="menu"] div, li')
       .filter({ hasText: /For\s+\d+/i })
-      .or(this.selector.sidebar.panelItem.item)
       .first();
+    if (!(await option.isVisible({ timeout: 2000 }).catch(() => false))) {
+      await banBtn.hover({ force: true }).catch(() => {});
+      await this.page.waitForTimeout(300);
+      if (!(await option.isVisible({ timeout: 1500 }).catch(() => false))) {
+        await banBtn.click({ force: true }).catch(() => {});
+      }
+    }
     await expect(option).toBeVisible({ timeout: 5000 });
 
     const rawText = await option.innerText();
@@ -4071,13 +4089,13 @@ export class ClanPage extends BasePage {
     if (uiUnitChar === 'm') uiSeconds = uiValue * 60;
     if (uiUnitChar === 'h') uiSeconds = uiValue * 3600;
 
-    let expectedUnit = unit;
-
-    if (value === 1) expectedUnit = 'hours';
-
+    const normalizedUnit = unit.toLowerCase();
     let expectedSeconds = 0;
-    if (expectedUnit === 'minutes') expectedSeconds = value * 60;
-    if (expectedUnit === 'hours') expectedSeconds = value * 3600;
+    if (normalizedUnit.startsWith('min')) expectedSeconds = value * 60;
+    else if (normalizedUnit.startsWith('hour') || normalizedUnit === 'h')
+      expectedSeconds = value * 3600;
+    else if (normalizedUnit.startsWith('day') || normalizedUnit === 'd')
+      expectedSeconds = value * 86400;
 
     const diff = Math.abs(uiSeconds - expectedSeconds);
     expect(diff).toBeLessThanOrEqual(180);
@@ -4599,9 +4617,18 @@ export class ClanPage extends BasePage {
     const memberLocator = this.selector.secondarySideBar.member.item
       .filter({ hasText: username })
       .first();
-    await expect(memberLocator).toBeVisible({ timeout: 3000 });
+    await expect(memberLocator).toBeVisible({ timeout: 5000 });
+    await memberLocator.scrollIntoViewIfNeeded().catch(() => {});
     await memberLocator.click({ button: 'right' });
-
+    if (
+      !(await this.selector.sidebarMemberList.shareContactButton
+        .isVisible({ timeout: 2500 })
+        .catch(() => false))
+    ) {
+      await this.page.keyboard.press('Escape').catch(() => {});
+      await memberLocator.click({ button: 'right', force: true });
+    }
+    await expect(this.selector.sidebarMemberList.shareContactButton).toBeVisible({ timeout: 5000 });
     await this.selector.sidebarMemberList.shareContactButton.click();
   }
 

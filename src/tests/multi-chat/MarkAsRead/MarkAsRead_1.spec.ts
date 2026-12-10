@@ -39,7 +39,7 @@ test.describe('Unread State - Mark Clans, Channels, and Direct Messages as Read'
     sequential: setupDualUsersSequentially,
   };
   // const setupBeforeEach = setupModes.parallel;
-  const setupBeforeEach = setupModes.sequential;
+  const setupBeforeEach = setupModes.parallel;
 
   test.beforeEach(async ({ dual }) => {
     await setupBeforeEach(dual, accountA, accountB, directFriendsUrl);
@@ -108,9 +108,7 @@ test.describe('Unread State - Mark Clans, Channels, and Direct Messages as Read'
     });
 
     await AllureReporter.step(INVITE_TO_CLAN_STEP, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step(
@@ -228,9 +226,7 @@ test.describe('Unread State - Mark Clans, Channels, and Direct Messages as Read'
     );
 
     await AllureReporter.step(INVITE_TO_CLAN_STEP, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step('Verify that channels with new messages have highlight', async () => {
@@ -310,9 +306,7 @@ test.describe('Unread State - Mark Clans, Channels, and Direct Messages as Read'
     );
 
     await AllureReporter.step(INVITE_TO_CLAN_STEP, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step('Verify that channels with new messages have highlight', async () => {
@@ -378,9 +372,7 @@ test.describe('Unread State - Mark Clans, Channels, and Direct Messages as Read'
     });
 
     await AllureReporter.step(INVITE_TO_CLAN_STEP, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       await pageB.reload();
     });
 
