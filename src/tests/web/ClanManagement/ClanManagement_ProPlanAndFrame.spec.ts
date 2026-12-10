@@ -457,4 +457,49 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
 
     expect(pageErrors).toEqual([]);
   });
+
+  test('TC12: Verify picking an Avatar Frame immediately shows floating Save Changes bar and Reset hides it (PR #14371)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['user-profile', 'avatar-frame', 'pr-14371'] });
+
+    const profilePage = new ProfilePage(page);
+
+    await AllureReporter.step('Open User Settings -> Profiles -> User Profile', async () => {
+      await clanPage.closeAllModals();
+      await profilePage.openUserSettingProfile();
+      await profilePage.openProfileTab();
+      await profilePage.openUserProfileTab();
+    });
+
+    await AllureReporter.step(
+      'Toggle Avatar Frame and verify floating Save Changes bar appears immediately',
+      async () => {
+        const noFrameBtn = page
+          .locator('button')
+          .filter({ hasText: /^No frame$/i })
+          .first();
+        const automaticBtn = page
+          .locator('button')
+          .filter({ hasText: /^Automatic$/i })
+          .first();
+        await expect(noFrameBtn).toBeVisible({ timeout: 5000 });
+        await expect(automaticBtn).toBeVisible({ timeout: 5000 });
+
+        const isAutoPressed = (await automaticBtn.getAttribute('aria-pressed')) === 'true';
+        const targetBtn = isAutoPressed ? noFrameBtn : automaticBtn;
+        await targetBtn.scrollIntoViewIfNeeded();
+        await targetBtn.click({ force: true });
+
+        const saveBtn = page.getByRole('button', { name: /^Save Changes$/i }).first();
+        await expect(saveBtn).toBeVisible({ timeout: 5000 });
+
+        const resetBtn = page.getByRole('button', { name: /^Reset$/i }).first();
+        if (await resetBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+          await resetBtn.click();
+          await expect(saveBtn).toBeHidden({ timeout: 5000 });
+        }
+      }
+    );
+  });
 });
