@@ -163,9 +163,7 @@ test.describe('Send Token - Give A Coffee On Channel Message', () => {
 
     await AllureReporter.step(CREATE_CLAN_STEP_NAME, async () => {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage2, pageA);
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       await clanPageB.openChannelByName('general');
     });
 

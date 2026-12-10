@@ -10,6 +10,7 @@ export class ClanFactory {
   private clanName: string = '';
   private clanUrl: string = '';
   private isReused: boolean = false;
+  private wasExistingClan: boolean = false;
 
   constructor() {}
 
@@ -58,7 +59,9 @@ export class ClanFactory {
         const targetClan = clanWithPrefix.nth(i);
         const title = (await targetClan.getAttribute('title').catch(() => '')) || 'ReusedClan';
         await targetClan.click({ force: true }).catch(() => {});
-        await page.waitForTimeout(1000);
+        await page
+          .waitForURL(url => url.pathname.includes('/clans/'), { timeout: 3000 })
+          .catch(() => {});
 
         const clanPage = new ClanPage(page);
         const canManage = await clanPage.openClanSettings();
@@ -95,12 +98,15 @@ export class ClanFactory {
           try {
             await textChannel.waitFor({ state: 'visible', timeout: 5000 });
             await textChannel.click();
-            await page.waitForTimeout(1000);
+            await page
+              .waitForURL(url => url.pathname.includes('/channels/'), { timeout: 3000 })
+              .catch(() => {});
           } catch {}
 
           this.clanName = title;
           this.clanUrl = page.url();
           this.isReused = true;
+          this.wasExistingClan = true;
           console.log(
             `[ClanFactory] Reusing existing clan for worker ${workerIndex}: "${this.clanName}" (${this.clanUrl})`
           );
@@ -145,6 +151,40 @@ export class ClanFactory {
     this.clanUrl = page.url();
     this.clanName = clanName;
     this.isReused = shouldReuse;
+    this.wasExistingClan = false;
+  }
+
+  /**
+   * Ensures userNameB is in the clan on clanPageB. If the clan was reused from an earlier
+   * run and User B already has it in their sidebar, switches to it directly instead of
+   * re-running the UI invite + join flow.
+   */
+  async ensureMemberJoined(
+    clanPageA: ClanPage,
+    clanPageB: ClanPage,
+    userNameB: string
+  ): Promise<boolean> {
+    if (this.wasExistingClan && this.clanName) {
+      const escapedTitle = this.clanName.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      const existingClanOnB = clanPageB.page
+        .locator(`[data-e2e="clan_page-side_bar-clan_item"][title="${escapedTitle}"]`)
+        .first();
+      if (await existingClanOnB.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await existingClanOnB.click({ force: true });
+        await clanPageB.page
+          .waitForURL(url => url.pathname.includes('/clans/'), { timeout: 5000 })
+          .catch(() => {});
+        console.log(
+          `[ClanFactory] User B already in reused clan "${this.clanName}", skipped invite.`
+        );
+        return true;
+      }
+    }
+
+    await clanPageA.clickButtonInvitePeopleFromMenu();
+    const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
+    await clanPageB.joinClanByUrlInvite(inviteUrl);
+    return false;
   }
 
   async cleanupClan(page: Page) {

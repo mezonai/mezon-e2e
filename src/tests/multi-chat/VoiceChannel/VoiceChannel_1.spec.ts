@@ -69,33 +69,8 @@ test.describe('Voice Channel - Share Screen', () => {
     const clanPageA = new ClanPage(pageA);
     const clanPageB = new ClanPage(pageB);
 
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-
-    await AllureReporter.step('User B accepts the friend request', async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
-
-    await AllureReporter.step('Verify both users see each other as friends', async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
+    await AllureReporter.step('Ensure mutual friends', async () => {
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
     });
 
     const clanFactory = new ClanFactory();
@@ -113,9 +88,7 @@ test.describe('Voice Channel - Share Screen', () => {
     });
 
     await AllureReporter.step('User A invites User B to clan and User B accepts it', async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step('User A joins voice channel', async () => {
@@ -171,33 +144,8 @@ test.describe('Voice Channel - Share Screen', () => {
     const clanPageA = new ClanPage(pageA);
     const clanPageB = new ClanPage(pageB);
 
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-
-    await AllureReporter.step('User B accepts the friend request', async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
-
-    await AllureReporter.step('Verify both users see each other as friends', async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
+    await AllureReporter.step('Ensure mutual friends', async () => {
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
     });
 
     const clanFactory = new ClanFactory();
@@ -217,9 +165,7 @@ test.describe('Voice Channel - Share Screen', () => {
     });
 
     await AllureReporter.step('User A invites User B to clan and User B accepts it', async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step('User A joins voice channel', async () => {

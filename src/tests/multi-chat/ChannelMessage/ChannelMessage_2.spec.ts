@@ -31,7 +31,7 @@ test.describe('Topic Messages - Banned User Restrictions and Role Mentions', () 
     sequential: setupDualUsersSequentially,
   };
   // const setupBeforeEach = setupModes.parallel;
-  const setupBeforeEach = setupModes.sequential;
+  const setupBeforeEach = setupModes.parallel;
 
   test.beforeEach(async ({ dual }) => {
     await setupBeforeEach(dual, accountA, accountB, directFriendsUrl);
@@ -78,33 +78,8 @@ test.describe('Topic Messages - Banned User Restrictions and Role Mentions', () 
     const messageHelperB = new MessageTestHelpers(pageB);
     const testMessage = `Test message - ${Date.now()}`;
 
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.acceptFriendRequest, async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
-
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.verifyMutualFriends, async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
+    await AllureReporter.step('Ensure mutual friends', async () => {
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
     });
     const clanFactory = new ClanFactory();
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.createClan, async () => {
@@ -112,9 +87,7 @@ test.describe('Topic Messages - Banned User Restrictions and Role Mentions', () 
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       await clanPageB.openChannelByName('general');
     });
 
@@ -171,33 +144,8 @@ test.describe('Topic Messages - Banned User Restrictions and Role Mentions', () 
     const messageHelperB = new MessageTestHelpers(pageB);
     const testMessage = `Test message - ${Date.now()}`;
 
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.acceptFriendRequest, async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
-
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.verifyMutualFriends, async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
+    await AllureReporter.step('Ensure mutual friends', async () => {
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
     });
     const clanFactory = new ClanFactory();
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.createClan, async () => {
@@ -205,9 +153,7 @@ test.describe('Topic Messages - Banned User Restrictions and Role Mentions', () 
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       await clanPageB.openChannelByName('general');
     });
 
@@ -271,33 +217,8 @@ test.describe('Topic Messages - Banned User Restrictions and Role Mentions', () 
     const messageHelperB = new MessageTestHelpers(pageB);
     const testMessage = `Test message - ${Date.now()}`;
 
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.acceptFriendRequest, async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
-
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.verifyMutualFriends, async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
+    await AllureReporter.step('Ensure mutual friends', async () => {
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
     });
     const clanFactory = new ClanFactory();
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.createClan, async () => {
@@ -305,9 +226,7 @@ test.describe('Topic Messages - Banned User Restrictions and Role Mentions', () 
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       await clanPageB.openChannelByName('general');
     });
 
@@ -374,33 +293,8 @@ test.describe('Topic Messages - Banned User Restrictions and Role Mentions', () 
     const channelName = `tc-${unique}`.slice(0, 20);
     const FAILED_MESSAGE = 'Failed to forward message';
 
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.acceptFriendRequest, async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
-
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.verifyMutualFriends, async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
+    await AllureReporter.step('Ensure mutual friends', async () => {
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
     });
     const clanFactory = new ClanFactory();
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.createClan, async () => {
@@ -408,10 +302,7 @@ test.describe('Topic Messages - Banned User Restrictions and Role Mentions', () 
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await pageB.waitForTimeout(1000);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       await clanPageB.openChannelByName('general');
     });
 

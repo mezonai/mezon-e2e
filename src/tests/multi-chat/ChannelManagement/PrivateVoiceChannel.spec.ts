@@ -60,9 +60,7 @@ async function prepareFriendshipAndClan(
   await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
 
   await clanFactory.setupClan(ClanSetupHelper.configs.channelManagement, pageA);
-  await clanPageA.clickButtonInvitePeopleFromMenu();
-  const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-  await clanPageB.joinClanByUrlInvite(inviteUrl);
+  await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
 
   return { clanPageA, clanPageB };
 }

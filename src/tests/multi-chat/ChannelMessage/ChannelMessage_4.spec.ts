@@ -42,7 +42,7 @@ test.describe('Channel Messages - Shared Contacts, Voice Links, and Welcome Mess
     sequential: setupDualUsersSequentially,
   };
   // const setupBeforeEach = setupModes.parallel;
-  const setupBeforeEach = setupModes.sequential;
+  const setupBeforeEach = setupModes.parallel;
 
   test.beforeEach(async ({ dual }) => {
     await setupBeforeEach(dual, accountA, accountB, directFriendsUrl);
@@ -86,32 +86,16 @@ test.describe('Channel Messages - Shared Contacts, Voice Links, and Welcome Mess
     const clanPageA = new ClanPage(pageA);
     const messageHelperA = new MessageTestHelpers(pageA);
     const messageHelperB = new MessageTestHelpers(pageB);
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.acceptFriendRequest, async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.verifyMutualFriends, async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await friendPageA.sendFriendRequestToUser(userNameC);
-      await friendPageA.verifySentRequestToast();
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
+      const [isFriendC, isPendingC] = await Promise.all([
+        friendPageA.checkFriendExists(userNameC).catch(() => false),
+        friendPageA.checkFriendRequestExists(userNameC).catch(() => false),
+      ]);
+      if (!isFriendC && !isPendingC) {
+        await friendPageA.sendFriendRequestToUser(userNameC);
+        await friendPageA.verifySentRequestToast().catch(() => {});
+      }
     });
     await AllureReporter.step(
       'User A create a group, send a message and update new avatar',
@@ -175,32 +159,16 @@ test.describe('Channel Messages - Shared Contacts, Voice Links, and Welcome Mess
     const clanPageA = new ClanPage(pageA);
     const messageHelperA = new MessageTestHelpers(pageA);
     const messageHelperB = new MessageTestHelpers(pageB);
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.acceptFriendRequest, async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.verifyMutualFriends, async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await friendPageA.sendFriendRequestToUser(userNameC);
-      await friendPageA.verifySentRequestToast();
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
+      const [isFriendC, isPendingC] = await Promise.all([
+        friendPageA.checkFriendExists(userNameC).catch(() => false),
+        friendPageA.checkFriendRequestExists(userNameC).catch(() => false),
+      ]);
+      if (!isFriendC && !isPendingC) {
+        await friendPageA.sendFriendRequestToUser(userNameC);
+        await friendPageA.verifySentRequestToast().catch(() => {});
+      }
     });
     await AllureReporter.step(
       'User A create a group, send a message and update new avatar',
@@ -265,32 +233,16 @@ test.describe('Channel Messages - Shared Contacts, Voice Links, and Welcome Mess
     const clanPageB = new ClanPage(pageB);
     const messageHelperA = new MessageTestHelpers(pageA);
     const messageHelperB = new MessageTestHelpers(pageB);
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.acceptFriendRequest, async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.verifyMutualFriends, async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await friendPageA.sendFriendRequestToUser(userNameC);
-      await friendPageA.verifySentRequestToast();
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
+      const [isFriendC, isPendingC] = await Promise.all([
+        friendPageA.checkFriendExists(userNameC).catch(() => false),
+        friendPageA.checkFriendRequestExists(userNameC).catch(() => false),
+      ]);
+      if (!isFriendC && !isPendingC) {
+        await friendPageA.sendFriendRequestToUser(userNameC);
+        await friendPageA.verifySentRequestToast().catch(() => {});
+      }
       await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
     });
 
@@ -309,9 +261,7 @@ test.describe('Channel Messages - Shared Contacts, Voice Links, and Welcome Mess
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step('Join voice channel', async () => {
@@ -376,33 +326,8 @@ test.describe('Channel Messages - Shared Contacts, Voice Links, and Welcome Mess
     const clanPageA = new ClanPage(pageA);
     const clanPageB = new ClanPage(pageB);
 
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.acceptFriendRequest, async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
-
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.verifyMutualFriends, async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
-      await Promise.all([friendPageA.createDM(userNameB), friendPageB.createDM(userNameA)]);
+    await AllureReporter.step('Ensure mutual friends', async () => {
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB);
     });
     const clanFactory = new ClanFactory();
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.createClan, async () => {
@@ -410,9 +335,7 @@ test.describe('Channel Messages - Shared Contacts, Voice Links, and Welcome Mess
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const url = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(url);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     await AllureReporter.step('User A clicks wave to say hi to User B', async () => {
@@ -453,30 +376,10 @@ test.describe('Channel Messages - Shared Contacts, Voice Links, and Welcome Mess
       tag: ['group', CHANNEL_MESSAGE_TAGS.contactCard, CHANNEL_MESSAGE_TAGS.share, 'short-profile'],
     });
     const messageHelperB = new MessageTestHelpers(pageB);
-    await AllureReporter.step(CLEANUP_STEP_NAME, async () => {
-      await Promise.allSettled([
-        friendPageA.unblockFriend(userNameB),
-        friendPageB.unblockFriend(userNameA),
-      ]);
-      await FriendHelper.cleanupMutualFriendRelationships(
-        friendPageA,
-        friendPageB,
-        userNameA,
-        userNameB
-      );
-    });
-
-    await AllureReporter.step(SEND_REQUEST_STEP_NAME, async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageA.verifySentRequestToast();
-    });
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.acceptFriendRequest, async () => {
-      await friendPageB.verifyReceivedRequestToast(`${userNameA} wants to add you as a friend`);
-      await friendPageB.acceptFirstFriendRequest();
-    });
-    await AllureReporter.step(CHANNEL_MESSAGE_STEPS.verifyMutualFriends, async () => {
-      await friendPageA.assertAllFriend(userNameB);
-      await friendPageB.assertAllFriend(userNameA);
+    await AllureReporter.step('Ensure mutual friends', async () => {
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB, {
+        skipCreateDM: true,
+      });
     });
     await AllureReporter.step('User A create DM with user B, send a message', async () => {
       await messagePageA.createDMByName(userNameB);

@@ -29,7 +29,7 @@ test.describe('Friend Management - Requests, Search, and Validation', () => {
     sequential: setupDualUsersSequentially,
   };
   // const setupBeforeEach = setupModes.parallel;
-  const setupBeforeEach = setupModes.sequential;
+  const setupBeforeEach = setupModes.parallel;
 
   test.beforeEach(async ({ dual }) => {
     await setupBeforeEach(dual, accountA, accountB, directFriendsUrl);

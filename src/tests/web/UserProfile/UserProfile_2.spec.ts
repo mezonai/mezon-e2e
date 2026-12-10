@@ -5,6 +5,9 @@ import { ProfilePage } from '@/pages/ProfilePage';
 import { ROUTES } from '@/selectors';
 import { AllureReporter } from '@/utils/allureHelpers';
 import { AuthHelper } from '@/utils/authHelper';
+import { FriendPage } from '@/pages/FriendPage';
+import { FriendHelper } from '@/utils/friend.helper';
+import { getUsernamesFromEmails } from '@/utils/dualTestHelper';
 import { generateE2eSelector } from '@/utils/generateE2eSelector';
 import { getImageHash, getImageId } from '@/utils/images';
 import { joinUrlPaths } from '@/utils/joinUrlPaths';
@@ -109,6 +112,36 @@ test.describe('User Profile - Avatar Visibility Across Direct Message Views', ()
   });
 
   test.describe('Friend Account - Avatar Visibility Across Direct Message Views', () => {
+    test.beforeAll(async ({ browser }) => {
+      const friendsUrl = joinUrlPaths(
+        WEBSITE_CONFIGS.MEZON.baseURL as string,
+        ROUTES.DIRECT_FRIENDS
+      );
+      const [userNameA, userNameB] = getUsernamesFromEmails([
+        AccountCredentials.account1.email,
+        AccountCredentials.account6.email,
+      ]);
+      if (userNameA === userNameB) return;
+      const ctxA = await browser.newContext();
+      const ctxB = await browser.newContext();
+      try {
+        const pageA = await ctxA.newPage();
+        const pageB = await ctxB.newPage();
+        await Promise.all([
+          AuthHelper.setupAuthWithEmailPassword(pageA, AccountCredentials.account1, friendsUrl),
+          AuthHelper.setupAuthWithEmailPassword(pageB, AccountCredentials.account6, friendsUrl),
+        ]);
+        await FriendHelper.ensureMutualFriends(
+          new FriendPage(pageA),
+          new FriendPage(pageB),
+          userNameA,
+          userNameB
+        );
+      } finally {
+        await Promise.allSettled([ctxA.close(), ctxB.close()]);
+      }
+    });
+
     test.beforeEach(async ({ page }) => {
       const credentials = await AuthHelper.setupAuthWithEmailPassword(
         page,

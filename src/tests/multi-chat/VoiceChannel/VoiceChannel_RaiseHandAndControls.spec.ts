@@ -73,9 +73,7 @@ test.describe('Voice Channel - Raise Hand, View Mode & In-Call Chat Drawer', () 
         await clanPageA.createNewChannel(ChannelType.VOICE, voiceChannelName);
         expect(await clanPageA.isNewChannelPresent(voiceChannelName)).toBe(true);
 
-        await clanPageA.clickButtonInvitePeopleFromMenu();
-        const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-        await clanPageB.joinClanByUrlInvite(inviteUrl);
+        await currentFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       }
     );
 

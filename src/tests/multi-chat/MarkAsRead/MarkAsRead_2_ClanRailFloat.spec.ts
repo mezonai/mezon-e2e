@@ -62,9 +62,7 @@ test.describe('Mark As Read - Clan Rail Unread Badge & Float Scroll', () => {
         }),
         pageA
       );
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await currentFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     const clanName = currentFactory.getClanName();

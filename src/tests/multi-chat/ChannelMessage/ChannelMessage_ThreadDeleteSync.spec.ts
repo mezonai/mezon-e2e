@@ -66,9 +66,7 @@ test.describe('Channel Messages - Realtime Thread Message Delete Sync', () => {
     try {
       await AllureReporter.step('User A creates clan and invites User B', async () => {
         await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
-        await clanPageA.clickButtonInvitePeopleFromMenu();
-        const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-        await clanPageB.joinClanByUrlInvite(inviteUrl);
+        await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
       });
 
       await AllureReporter.step(

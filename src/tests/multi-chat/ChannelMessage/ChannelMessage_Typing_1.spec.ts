@@ -48,9 +48,7 @@ test.describe('Channel Message - Typing Indicators, Ephemeral Messages & Realtim
     const clanFactory = new ClanFactory();
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
 
       await AllureReporter.step('User A focuses composer and types', async () => {
         const inputA = pageA
@@ -87,9 +85,7 @@ test.describe('Channel Message - Typing Indicators, Ephemeral Messages & Realtim
 
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
 
       // User A types then waits
       const inputA = pageA
@@ -124,9 +120,7 @@ test.describe('Channel Message - Typing Indicators, Ephemeral Messages & Realtim
 
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
 
       const msg = `Submit clears typing ${Date.now()}`;
       const inputA = pageA
@@ -159,9 +153,7 @@ test.describe('Channel Message - Typing Indicators, Ephemeral Messages & Realtim
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
       await clanPageA.createNewChannel(ChannelType.TEXT, secondChannel);
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
 
       // User A opens second channel and types
       await clanPageA.openChannelByName(secondChannel);
@@ -193,9 +185,7 @@ test.describe('Channel Message - Typing Indicators, Ephemeral Messages & Realtim
 
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
 
       // Check ephemeral container or dismiss button
       const ephemeralCard = pageA
@@ -230,9 +220,7 @@ test.describe('Channel Message - Typing Indicators, Ephemeral Messages & Realtim
 
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
 
       const originalMsg = `Edit sync test ${Date.now()}`;
       await messagePageA.sendMessage(originalMsg);
@@ -264,9 +252,7 @@ test.describe('Channel Message - Typing Indicators, Ephemeral Messages & Realtim
 
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
 
       const deleteMsg = `To be deleted ${Date.now()}`;
       await messagePageA.sendMessage(deleteMsg);
@@ -297,9 +283,7 @@ test.describe('Channel Message - Typing Indicators, Ephemeral Messages & Realtim
 
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
 
       const reactMsg = `Reaction test ${Date.now()}`;
       await messagePageA.sendMessage(reactMsg);
@@ -340,9 +324,7 @@ test.describe('Channel Message - Typing Indicators, Ephemeral Messages & Realtim
 
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
 
       const unreactMsg = `Unreact test ${Date.now()}`;
       await messagePageA.sendMessage(unreactMsg);
@@ -367,9 +349,7 @@ test.describe('Channel Message - Typing Indicators, Ephemeral Messages & Realtim
 
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await clanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
 
       const rootMsg = `Thread root ${Date.now()}`;
       await messagePageA.sendMessage(rootMsg);

@@ -85,9 +85,7 @@ test.describe('Voice Channel - Join as Speaker or Audience', () => {
     expect(await clanPageA.isNewChannelPresent(channelName)).toBe(true);
 
     await AllureReporter.step('Invite User B to the clan', async () => {
-      await clanPageA.clickButtonInvitePeopleFromMenu();
-      const inviteUrl = await clanPageA.inviteUserToClanByUsername(userNameB);
-      await clanPageB.joinClanByUrlInvite(inviteUrl);
+      await currentClanFactory.ensureMemberJoined(clanPageA, clanPageB, userNameB);
     });
 
     return channelName;

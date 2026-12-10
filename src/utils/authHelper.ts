@@ -18,7 +18,7 @@ const WARMUP_ATTEMPTED_FILE = path.join(AUTH_DIR, '.warmup_attempted.json');
 const WARMUP_COOLDOWN_FILE = path.join(AUTH_DIR, '.warmup_cooldown.json');
 const parsedCacheMaxAge = Number.parseInt(process.env.AUTH_CACHE_MAX_AGE_MINUTES || '', 10);
 const MAX_CACHE_AGE_MINUTES =
-  Number.isFinite(parsedCacheMaxAge) && parsedCacheMaxAge > 0 ? parsedCacheMaxAge : 60;
+  Number.isFinite(parsedCacheMaxAge) && parsedCacheMaxAge > 0 ? parsedCacheMaxAge : 240;
 const STALE_LOCK_MS = 120_000;
 const RATE_LIMIT_COOLDOWN_MS = 60_000;
 
