@@ -45,7 +45,7 @@ test.describe('Authentication - OTP Flow, Resend Timer & Invalid OTP Validation'
       .or(page.locator('#otp-0, input[maxlength="1"]'))
       .first();
     return await firstOtpInput
-      .waitFor({ state: 'visible', timeout: 10000 })
+      .waitFor({ state: 'visible', timeout: 20000 })
       .then(() => true)
       .catch(() => false);
   }

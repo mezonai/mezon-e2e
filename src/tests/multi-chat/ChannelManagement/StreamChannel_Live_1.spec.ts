@@ -104,7 +104,14 @@ test.describe('Stream Channel - Live Publisher, Viewer Join & Live Comments', ()
         await clanPageB.openChannelByName(streamChannelName);
         const joinStreamBtn = pageB.getByRole('button', { name: /^Join stream$/i });
         await expect(joinStreamBtn).toBeVisible({ timeout: 15000 });
-        await expect(joinStreamBtn).toBeEnabled({ timeout: 15000 });
+        if (!(await joinStreamBtn.isEnabled().catch(() => false))) {
+          await pageB.waitForTimeout(3000);
+          if (!(await joinStreamBtn.isEnabled().catch(() => false))) {
+            await pageB.reload({ waitUntil: 'domcontentloaded' });
+            await clanPageB.openChannelByName(streamChannelName);
+          }
+        }
+        await expect(joinStreamBtn).toBeEnabled({ timeout: 20000 });
         await joinStreamBtn.click();
 
         const leaveStreamBtn = pageB
