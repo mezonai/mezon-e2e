@@ -485,7 +485,9 @@ export class AuthHelper {
 
   static async warmupNextAccounts(
     browser: Browser | null | undefined,
-    batchSize: number = parsePositiveInt(process.env.AUTH_BATCH_SIZE, 2)
+    batchSize: number = process.env.AUTH_BATCH_SIZE === '0'
+      ? 0
+      : parsePositiveInt(process.env.AUTH_BATCH_SIZE, 2)
   ): Promise<void> {
     if (!browser || !browser.isConnected() || process.env.FAST_AUTH === 'false' || batchSize <= 0) {
       return;

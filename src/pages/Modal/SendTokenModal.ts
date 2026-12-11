@@ -11,12 +11,19 @@ export class SendTokenModal extends BasePage {
   }
 
   async openShortProfileFromFooter(): Promise<void> {
+    if (await this.selector.shortProfile.balanceRow.isVisible()) return;
+    if (await this.selector.shortProfile.displayName.isVisible()) {
+      await this.page.keyboard.press('Escape');
+      await expect(this.selector.shortProfile.displayName).toBeHidden();
+    }
     await this.selector.footerProfile.avatar.click();
-    await this.page.waitForTimeout(1000);
+    await expect(this.selector.shortProfile.balanceRow).toBeVisible({ timeout: 10000 });
   }
 
   async closeShortProfile(): Promise<void> {
-    await this.page.keyboard.press('Escape');
+    if (!(await this.selector.shortProfile.balanceRow.isVisible())) return;
+    await this.selector.footerProfile.avatar.click();
+    await expect(this.selector.shortProfile.balanceRow).toBeHidden({ timeout: 5000 });
   }
 
   async getBalanceFromShortProfile(): Promise<number> {
@@ -27,9 +34,26 @@ export class SendTokenModal extends BasePage {
     return parseInt(digits, 10);
   }
 
+  async enableWalletIfPrompted(): Promise<boolean> {
+    const enableButton = this.page.getByRole('button', { name: /^Enable Wallet$/i });
+    const prompted = await enableButton
+      .waitFor({ state: 'visible', timeout: 3000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!prompted) return false;
+    await enableButton.click();
+    await expect(enableButton).toBeHidden({ timeout: 30000 });
+    return true;
+  }
+
   async openSendTokenModalFromShortProfile(): Promise<void> {
     await expect(this.selector.shortProfile.transferFundsRow).toBeVisible({ timeout: 5000 });
     await this.selector.shortProfile.transferFundsRow.click();
+    if (await this.enableWalletIfPrompted()) {
+      await this.openShortProfileFromFooter();
+      await this.selector.shortProfile.transferFundsRow.click();
+    }
+    await expect(this.selector.sendModal.searchUserInput).toBeVisible({ timeout: 10000 });
   }
 
   async verifySendTokenModalVisible(): Promise<void> {
@@ -49,6 +73,9 @@ export class SendTokenModal extends BasePage {
         await this.page.keyboard.press('Escape').catch(() => {});
         await blockingOverlay.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
       });
+    }
+    if (!(await this.selector.shortProfile.transactionHistoryRow.isVisible().catch(() => false))) {
+      await this.openShortProfileFromFooter();
     }
     await expect(this.selector.shortProfile.transactionHistoryRow).toBeVisible({ timeout: 5000 });
     await this.selector.shortProfile.transactionHistoryRow.click();

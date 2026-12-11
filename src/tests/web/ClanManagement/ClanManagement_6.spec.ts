@@ -145,8 +145,9 @@ test.describe('Clan Management - Audit Log, Count Events, Interested Event', () 
 
     await AllureReporter.step(CREATE_PUBLIC_LOCATION_EVENT_STEP, async () => {
       const { eventData, locationName } = await createPublicLocationEvent(clanPage);
-      const eventCount = await clanPage.getNumberOfEventsInManagement();
-      expect(eventCount).toBe(initialEventCount + 1);
+      await expect
+        .poll(() => clanPage.getNumberOfEventsInManagement(), { timeout: 10000 })
+        .toBe(initialEventCount + 1);
       await clanPage.verifyLastEventData({
         eventTopic: eventData.eventTopic,
         description: eventData.description,
@@ -194,12 +195,13 @@ test.describe('Clan Management - Audit Log, Count Events, Interested Event', () 
       startTime: string;
     };
 
+    let originalTopic = '';
     await AllureReporter.step(CREATE_PUBLIC_LOCATION_EVENT_STEP, async () => {
-      await createPublicLocationEvent(clanPage);
+      const { eventData } = await createPublicLocationEvent(clanPage);
+      originalTopic = eventData.eventTopic;
     });
-
     await AllureReporter.step('Open Edit Event from the created event card', async () => {
-      await clanPage.openEditLastEventForm();
+      await clanPage.openEditLastEventForm(originalTopic);
     });
 
     await AllureReporter.step('Update event location, topic, and description', async () => {

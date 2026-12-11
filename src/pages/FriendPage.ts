@@ -100,7 +100,8 @@ export class FriendPage extends BasePage {
   }
 
   async gotoFriendsPage(): Promise<void> {
-    if (this.page.url() !== `${this.baseURL}${ROUTES.DIRECT_FRIENDS}`) {
+    const friendsUrl = joinUrlPaths(this.baseURL, ROUTES.DIRECT_FRIENDS);
+    if (this.page.url().replace(/\/$/, '') !== friendsUrl.replace(/\/$/, '')) {
       await this.page.goto(joinUrlPaths(this.baseURL, ROUTES.DIRECT_FRIENDS), {
         waitUntil: 'domcontentloaded',
       });
@@ -197,13 +198,30 @@ export class FriendPage extends BasePage {
   }
 
   async acceptFriendRequestFromUser(username: string): Promise<void> {
-    const existingFriend = await this.friendExistsInTab(username, 'all');
-    if ((await existingFriend.count()) > 0) return;
-    const friendItem = await this.friendExistsInTab(username, 'pending');
-    await friendItem.waitFor({ state: 'visible' });
-    await friendItem
-      .locator(generateE2eSelector('friend_page.button.accept_friend_request'))
-      .click();
+    let accepted = false;
+    await expect
+      .poll(
+        async () => {
+          const existingFriend = await this.friendExistsInTab(username, 'all');
+          accepted = await existingFriend.isVisible();
+          if (accepted) return true;
+          const pendingFriend = await this.friendExistsInTab(username, 'pending');
+          return pendingFriend
+            .locator(generateE2eSelector('friend_page.button.accept_friend_request'))
+            .isVisible();
+        },
+        {
+          timeout: 15000,
+          message: `Wait for ${username} to be a friend or send an incoming request`,
+        }
+      )
+      .toBe(true);
+    if (!accepted) {
+      const friendItem = await this.getFriend(username);
+      await friendItem
+        .locator(generateE2eSelector('friend_page.button.accept_friend_request'))
+        .click();
+    }
     await this.assertAllFriend(username);
   }
 

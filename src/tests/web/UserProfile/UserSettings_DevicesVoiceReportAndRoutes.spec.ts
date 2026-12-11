@@ -190,11 +190,12 @@ test.describe('Uncovered Features - Devices, Voice Settings, Report Message, Cla
   test('TC08: Verify Channel Topbar Timeline View toggle switches cleanly', async ({ page }) => {
     await AllureReporter.addLabels({ tag: ['channel-topbar', 'timeline-view', 'ui'] });
 
-    const timelineBtn = page.getByRole('button', { name: /Timeline View/i }).first();
-    if (await timelineBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await timelineBtn.click();
-      await page.waitForTimeout(300);
-      await timelineBtn.click();
-    }
+    const timelineBtn = page.getByRole('button', { name: /^Switch to Timeline View$/i });
+    await expect(timelineBtn).toBeVisible({ timeout: 10000 });
+    await timelineBtn.click();
+    const messageViewBtn = page.getByRole('button', { name: /^Switch to (Message|Chat) View$/i });
+    await expect(messageViewBtn).toBeVisible({ timeout: 5000 });
+    await messageViewBtn.click();
+    await expect(timelineBtn).toBeVisible({ timeout: 5000 });
   });
 });

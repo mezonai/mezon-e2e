@@ -174,11 +174,7 @@ export default class ClanSettingSelector {
   readonly voiceSticker = {
     upload: {
       input: {
-        name: this.page
-          .locator(
-            'input[placeholder*="Sound"], input[placeholder*="name"], input[placeholder*="sound"], input:not([type="file"]):not([type="checkbox"]):visible'
-          )
-          .last(),
+        name: this.page.getByPlaceholder('Ex.cat hug', { exact: true }),
       },
       button: {
         save: this.page

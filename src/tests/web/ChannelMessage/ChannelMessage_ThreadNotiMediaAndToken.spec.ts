@@ -6,13 +6,9 @@ import { AllureReporter } from '@/utils/allureHelpers';
 import { AuthHelper } from '@/utils/authHelper';
 import { ClanSetupHelper } from '@/utils/clanSetupHelper';
 import { MessageTestHelpers } from '@/utils/messageHelpers';
+import { FileSizeTestHelpers } from '@/utils/uploadFileHelpers';
 import TestSuiteHelper from '@/utils/testSuite.helper';
 import { expect, test } from '@playwright/test';
-
-const SAMPLE_PNG_BUFFER = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
-  'base64'
-);
 
 test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Media Modal & Token Card (PR #14300, #14313, #14282, #14306)', () => {
   const clanFactory = new ClanFactory();
@@ -138,11 +134,11 @@ test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Medi
     const messageHelper = new MessageTestHelpers(page);
 
     const fileInput = page.locator('#preview_img, input[type="file"]').first();
-    await fileInput.setInputFiles({
-      name: 'desktop-sample.png',
-      mimeType: 'image/png',
-      buffer: SAMPLE_PNG_BUFFER,
-    });
+    const fixtures = new FileSizeTestHelpers(page);
+    const imagePath = await fixtures.createFileWithSize('desktop-sample', 12 * 1024, 'png');
+    await fileInput.setInputFiles(imagePath);
+    await fixtures.cleanupFiles();
+    await messageHelper.waitForAttachmentPreview('desktop-sample.png');
     const caption = `desktop-img-${Date.now()}`;
     const input = await messageHelper.findMessageInput();
     await input.click();
@@ -153,7 +149,7 @@ test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Medi
     await expect(msgItem).toBeVisible({ timeout: 15000 });
     const modalOverlay = page.locator('div.fixed.z-50.inset-0, div.fixed.z-40.inset-0').first();
     await expect(async () => {
-      const msgImg = msgItem.locator('img:not([data-e2e="avatar-image"])').last();
+      const msgImg = msgItem.locator('img[alt=""]').first();
       await expect(msgImg).toBeVisible({ timeout: 3000 });
       await msgImg.click({ force: true });
       await expect(modalOverlay).toBeVisible({ timeout: 3000 });
@@ -177,11 +173,11 @@ test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Medi
     const messageHelper = new MessageTestHelpers(page);
 
     const fileInput = page.locator('#preview_img, input[type="file"]').first();
-    await fileInput.setInputFiles({
-      name: 'mobile-sample.png',
-      mimeType: 'image/png',
-      buffer: SAMPLE_PNG_BUFFER,
-    });
+    const fixtures = new FileSizeTestHelpers(page);
+    const imagePath = await fixtures.createFileWithSize('mobile-sample', 12 * 1024, 'png');
+    await fileInput.setInputFiles(imagePath);
+    await fixtures.cleanupFiles();
+    await messageHelper.waitForAttachmentPreview('mobile-sample.png');
     const caption = `mobile-img-${Date.now()}`;
     const input = await messageHelper.findMessageInput();
     await input.click();
@@ -192,7 +188,7 @@ test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Medi
     await expect(msgItem).toBeVisible({ timeout: 15000 });
     const modalOverlay = page.locator('div.fixed.z-50.inset-0, div.fixed.z-40.inset-0').first();
     await expect(async () => {
-      const msgImg = msgItem.locator('img:not([data-e2e="avatar-image"])').last();
+      const msgImg = msgItem.locator('img[alt=""]').first();
       await expect(msgImg).toBeVisible({ timeout: 3000 });
       await msgImg.click({ force: true });
       await expect(modalOverlay).toBeVisible({ timeout: 3000 });

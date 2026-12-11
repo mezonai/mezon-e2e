@@ -13,6 +13,7 @@ import { AuthHelper } from '@/utils/authHelper';
 import { ClanSetupHelper } from '@/utils/clanSetupHelper';
 import { getUsernamesFromEmails } from '@/utils/dualTestHelper';
 import { MessageTestHelpers } from '@/utils/messageHelpers';
+import { FriendHelper } from '@/utils/friend.helper';
 import TestSuiteHelper from '@/utils/testSuite.helper';
 import { expect, test } from '@playwright/test';
 
@@ -23,13 +24,6 @@ test.describe('Direct Messages - Invoice Status, Conversation Pins, and Group Ca
   const credentials: MezonCredentials = AccountCredentials.account3;
   const getActiveUsername = () =>
     getUsernamesFromEmails([TestSuiteHelper.getWorkerCredentials(credentials).email])[0];
-  const getPeerUsername = () => {
-    const active = getActiveUsername();
-    const candidate = getUsernamesFromEmails([AccountCredentials.account4.email])[0];
-    return candidate === active
-      ? getUsernamesFromEmails([AccountCredentials.account1.email])[0]
-      : candidate;
-  };
 
   test.beforeAll(async ({ browser }) => {
     await TestSuiteHelper.setupBeforeAll({
@@ -64,7 +58,7 @@ test.describe('Direct Messages - Invoice Status, Conversation Pins, and Group Ca
     await AuthHelper.logout(page);
   });
 
-  test('Display invoice status in DM list and header', async ({ page }) => {
+  test('Display invoice status in DM list and header', async ({ page, browser }) => {
     await AllureReporter.addTestParameters({
       testType: AllureConfig.TestTypes.E2E,
       userType: AllureConfig.UserTypes.AUTHENTICATED,
@@ -78,7 +72,7 @@ test.describe('Direct Messages - Invoice Status, Conversation Pins, and Group Ca
       1. Create a new voice channel
       2. Join the voice channel
       3. Navigate to direct friends page
-      4. Open DM conversation with the current user (self)
+      4. A second user opens a DM with the user in the voice channel
       5. Verify invoice status indicator in friend list
       6. Verify invoice status indicator in DM header
 
@@ -89,10 +83,7 @@ test.describe('Direct Messages - Invoice Status, Conversation Pins, and Group Ca
       tag: [DIRECT_MESSAGE_TAG, 'invoice-status', 'voice-status'],
     });
 
-    const messageSelector = new MessageSelector(page);
     const clanPage = new ClanPage(page);
-    const messagePage = new MessagePage(page);
-    const messageHelper = new MessageTestHelpers(page);
 
     // Create a voice channel
     const voiceChannelName = `voice-${Date.now().toString(36).slice(-6)}`.slice(0, 20);
@@ -126,22 +117,37 @@ test.describe('Direct Messages - Invoice Status, Conversation Pins, and Group Ca
     });
 
     const userNameA = getActiveUsername();
-    await AllureReporter.step(`Open DM conversation with current user: ${userNameA}`, async () => {
-      await messagePage.openSearchModalbyPressCtrlK();
-      await messageHelper.openDMByNameOnsearchModal(userNameA);
-    });
-
-    await AllureReporter.step('Verify invoice status indicator in friend list', async () => {
-      const invoiceStatusInFriendList = messageSelector.invoiceStatusFriendList;
-      await expect(invoiceStatusInFriendList).toBeVisible({ timeout: 5000 });
-    });
-
-    await AllureReporter.step('Verify invoice status indicator in DM header', async () => {
-      const invoiceStatusInHeader = messageSelector.invoiceStatusDMHeader;
-      await expect(invoiceStatusInHeader).toBeVisible({ timeout: 5000 });
-    });
-
-    await AllureReporter.attachScreenshot(page, `Invoice Status - DM List & Header - ${userNameA}`);
+    const observerCredentials = TestSuiteHelper.getWorkerCredentials(AccountCredentials.account4);
+    const observerName = getUsernamesFromEmails([observerCredentials.email])[0];
+    expect(observerName).not.toBe(userNameA);
+    const observerContext = await browser.newContext();
+    try {
+      const observerPage = await observerContext.newPage();
+      const friendsUrl = new URL(ROUTES.DIRECT_FRIENDS, page.url()).toString();
+      const auth = await AuthHelper.setupAuthWithEmailPassword(observerPage, observerCredentials);
+      await AuthHelper.prepareBeforeTest(observerPage, friendsUrl, auth);
+      const observerFriendPage = new FriendPage(observerPage);
+      await FriendHelper.ensureMutualFriends(
+        new FriendPage(page),
+        observerFriendPage,
+        userNameA,
+        observerName
+      );
+      await observerFriendPage.createDM(userNameA);
+      const observerSelector = new MessageSelector(observerPage);
+      const dmItem = observerSelector.listDMItems.filter({ hasText: userNameA }).first();
+      await expect(dmItem.locator(observerSelector.invoiceStatusFriendList)).toBeVisible({
+        timeout: 15000,
+      });
+      await expect(observerSelector.invoiceStatusDMHeader).toBeVisible({ timeout: 15000 });
+      await AllureReporter.attachScreenshot(
+        observerPage,
+        `Voice status of ${userNameA} in observer DM`
+      );
+    } finally {
+      await clanPage.leaveVoiceChannel(voiceChannelName);
+      await observerContext.close();
+    }
   });
 
   test('Pin Conversation on direct message list', async ({ page }) => {
@@ -161,15 +167,11 @@ test.describe('Direct Messages - Invoice Status, Conversation Pins, and Group Ca
 
     const friendPage = new FriendPage(page);
     const messagePage = new MessagePage(page);
-    const messageHelpers = new MessageTestHelpers(page);
-    const userNameB = getPeerUsername();
+    let userNameB = '';
 
-    await AllureReporter.step('Add friend with a user and create dm', async () => {
+    await AllureReporter.step('Create a DM with an existing friend', async () => {
       await friendPage.gotoFriendsPage();
-      await page.waitForTimeout(3000);
-      await messagePage.openSearchModalbyPressCtrlK();
-      await page.waitForTimeout(1000);
-      await messageHelpers.openDMByNameOnsearchModal(userNameB);
+      userNameB = await messagePage.createDM();
     });
 
     await AllureReporter.step('Pin converation on DM', async () => {
@@ -200,15 +202,11 @@ test.describe('Direct Messages - Invoice Status, Conversation Pins, and Group Ca
 
     const friendPage = new FriendPage(page);
     const messagePage = new MessagePage(page);
-    const messageHelpers = new MessageTestHelpers(page);
-    const userNameB = getPeerUsername();
+    let userNameB = '';
 
-    await AllureReporter.step('Add friend with a user and create dm', async () => {
+    await AllureReporter.step('Create a DM with an existing friend', async () => {
       await friendPage.gotoFriendsPage();
-      await page.waitForTimeout(3000);
-      await messagePage.openSearchModalbyPressCtrlK();
-      await page.waitForTimeout(1000);
-      await messageHelpers.openDMByNameOnsearchModal(userNameB);
+      userNameB = await messagePage.createDM();
     });
 
     await AllureReporter.step('Pin converation on DM', async () => {

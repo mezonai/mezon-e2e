@@ -93,9 +93,7 @@ test.describe('Voice Channel - Breakout Rooms Flow', () => {
       await expect(pageB.getByText(/Voice Connected|Video Connected/i).first()).toBeVisible({
         timeout: 15000,
       });
-      await expect(pageA.locator('main').getByText(userNameB).first()).toBeVisible({
-        timeout: 15000,
-      });
+      await clanPageA.verifyVoiceParticipantVisible(userNameB);
     });
 
     await AllureReporter.step('Host creates and opens breakout rooms', async () => {

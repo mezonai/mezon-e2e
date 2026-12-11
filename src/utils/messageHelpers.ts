@@ -1,5 +1,6 @@
 import FriendSelector from '@/data/selectors/FriendSelector';
 import MessageSelector from '@/data/selectors/MessageSelector';
+import { SendTokenModal } from '@/pages/Modal/SendTokenModal';
 import { expect, Locator, Page } from '@playwright/test';
 import { generateE2eId, generateE2eSelector } from './generateE2eSelector';
 import { MessageContentHelpers } from './message/MessageContentHelpers';
@@ -13,6 +14,7 @@ const THREAD_NAME_INPUT_SELECTOR = generateE2eSelector(
 
 export class MessageTestHelpers extends MessageContentHelpers {
   message: string = '';
+  private pinnedMessageIdentity = '';
 
   constructor(page: Page) {
     super(page);
@@ -524,6 +526,17 @@ export class MessageTestHelpers extends MessageContentHelpers {
     await this.page.waitForTimeout(2000);
   }
 
+  async waitForAttachmentPreview(fileName: string): Promise<void> {
+    const preview = this.page
+      .getByTitle(fileName, { exact: true })
+      .locator('..')
+      .filter({ has: this.page.getByTitle('Remove Attachment', { exact: true }) });
+    await expect(
+      preview.first(),
+      `Attachment ${fileName} must be staged before sending`
+    ).toBeVisible({ timeout: 15000 });
+  }
+
   async openForwardModal(messageElement: Locator): Promise<void> {
     await messageElement.click({ button: 'right' });
     await expect(this.selector.forwardMessageButton.first()).toBeVisible({ timeout: 3000 });
@@ -581,9 +594,12 @@ export class MessageTestHelpers extends MessageContentHelpers {
   async selectForwardTarget(targetName?: string): Promise<void> {
     const defaultTarget = targetName || 'XULxpDPsoJ';
 
-    const modalContainer = this.page
-      .locator('[role="dialog"], .modal, div:has-text("Forward Message")')
-      .first();
+    const modalContainer = this.selector.modalForwardMessage;
+    await expect(modalContainer).toBeVisible({ timeout: 5000 });
+    await this.selector.searchUserOnForwardMessageModal.fill(defaultTarget);
+    await expect(modalContainer.getByText(defaultTarget, { exact: true }).first()).toBeVisible({
+      timeout: 10000,
+    });
 
     const targetSelectors = [
       `[role="option"]:has-text("${defaultTarget}")`,
@@ -612,13 +628,10 @@ export class MessageTestHelpers extends MessageContentHelpers {
   }
 
   async sendForwardMessage(): Promise<void> {
-    const sendButton = this.page.locator('button:has-text("Send")');
-    if (await sendButton.isVisible({ timeout: 3000 })) {
-      await sendButton.click();
-      await expect(this.selector.modalForwardMessage).toBeHidden({ timeout: 5000 });
-    } else {
-      throw new Error('Could not find Send button in forward modal');
-    }
+    const sendButton = this.selector.sendForwardMessageButton;
+    await expect(sendButton).toBeEnabled({ timeout: 5000 });
+    await sendButton.click();
+    await expect(this.selector.modalForwardMessage).toBeHidden({ timeout: 10000 });
   }
 
   async forwardMessage(messageElement: Locator, targetName?: string): Promise<void> {
@@ -1171,14 +1184,20 @@ export class MessageTestHelpers extends MessageContentHelpers {
   }
 
   async verifyMessagePinnedOnList(indentityMessage: string): Promise<void> {
+    this.pinnedMessageIdentity = indentityMessage;
     await this.selector.displayListPinButton.click();
-    const pinnedMessage = this.selector.pinnedMessages.last().filter({ hasText: indentityMessage });
-    await expect(pinnedMessage).toHaveCount(1);
+    const pinnedMessage = this.selector.pinnedMessages
+      .filter({ hasText: indentityMessage })
+      .first();
+    await expect(pinnedMessage).toBeVisible({ timeout: 10000 });
   }
 
   async clickJumpToPinMessageFromPinnedMessage() {
-    await this.selector.pinnedMessages.last().hover();
-    await this.selector.jumpToPinnedMessageButtonFromPinnedList.click();
+    const pinnedMessage = this.pinnedMessageIdentity
+      ? this.selector.pinnedMessages.filter({ hasText: this.pinnedMessageIdentity }).first()
+      : this.selector.pinnedMessages.last();
+    await pinnedMessage.hover();
+    await pinnedMessage.locator(this.selector.jumpToPinnedMessageButtonFromPinnedList).click();
   }
 
   async getLastMessageInChat(): Promise<string> {
@@ -1262,7 +1281,9 @@ export class MessageTestHelpers extends MessageContentHelpers {
 
   async verifyMessageIsHighlighted(message: string): Promise<void> {
     const messageLocator = this.getMessageItemLocator(message);
-    await expect(messageLocator).toHaveClass(/!bg-\[#eab30833\]/, { timeout: 1000 });
+    await expect(messageLocator).toHaveClass(/(?:^|\s)(?:bg-highlight|!bg-\[#eab30833\])(?:\s|$)/, {
+      timeout: 10000,
+    });
   }
 
   async openBuzzMessageModal() {
@@ -1471,6 +1492,11 @@ export class MessageTestHelpers extends MessageContentHelpers {
     const giveCoffeeButton = this.selector.sendCoffeeButton;
     await expect(giveCoffeeButton).toBeVisible({ timeout: 3000 });
     await giveCoffeeButton.click();
+    if (await new SendTokenModal(this.page).enableWalletIfPrompted()) {
+      await messageElement.click({ button: 'right' });
+      await expect(giveCoffeeButton).toBeVisible();
+      await giveCoffeeButton.click();
+    }
 
     await expect(giveCoffeeButton).toBeHidden({ timeout: 5000 });
   }

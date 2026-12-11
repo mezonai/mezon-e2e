@@ -15,6 +15,8 @@ const MISSING_AVATAR_SOURCE_ERROR = 'Avatar src is null or undefined';
 export class MessagePage extends BasePage {
   private helpers: DirectMessageHelper;
   private selector: MessageSelector;
+  private readonly attemptedGroupSelections = new Set<string>();
+  private selectedFriendNames: string[] = [];
 
   firstUserNameText: string = '';
   secondUserNameText: string = '';
@@ -102,60 +104,89 @@ export class MessagePage extends BasePage {
       .locator(generateE2eSelector('chat.direct_message.chat_item.group_name'))
       .or(this.page.locator('[data-e2e*="chat_item.group_name"]'))
       .first();
-    try {
-      await existingGroup.waitFor({ state: 'visible', timeout: 5000 });
+    const hasExistingGroup = await existingGroup
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .then(() => true)
+      .catch(() => false);
+
+    if (hasExistingGroup) {
       await existingGroup.click({ force: true });
-      if (await this.selector.messageInput.isVisible({ timeout: 5000 }).catch(() => false)) {
-        return;
-      }
-    } catch {
-      // If no existing group after 5s, proceed to createGroup
+      await expect(this.selector.messageInput).toBeVisible({ timeout: 12000 });
+      return;
     }
+
     await this.createGroup();
   }
 
+  private async waitForSelectedGroupConversation(): Promise<void> {
+    const composer = this.selector.messageInput.first();
+    const errorModal = this.page.locator(
+      generateE2eSelector('clan_page.settings.modal.permission')
+    );
+    const state = await Promise.race([
+      composer.waitFor({ state: 'visible', timeout: 12000 }).then(() => 'ready' as const),
+      errorModal.waitFor({ state: 'visible', timeout: 12000 }).then(() => 'error' as const),
+    ]).catch(() => 'timeout' as const);
+
+    if (state === 'ready') {
+      return;
+    }
+    if (state === 'error') {
+      const details = (await errorModal.innerText().catch(() => '')).trim();
+      throw new Error(
+        `Group creation did not open a conversation; the app displayed an error modal${
+          details ? `: ${details}` : '.'
+        }`
+      );
+    }
+
+    const selectedNames = (
+      this.selectedFriendNames.length
+        ? this.selectedFriendNames
+        : [this.firstUserNameText, this.secondUserNameText]
+    )
+      .map(name => name.trim())
+      .filter(Boolean);
+    if (selectedNames.length === 0) {
+      throw new Error(
+        'Cannot reopen the created group: selected participant names were not captured.'
+      );
+    }
+
+    let selectedGroup = this.selector.listDMItems.filter({
+      has: this.page.locator(generateE2eSelector('chat.direct_message.chat_item.group_name')),
+    });
+    for (const name of selectedNames) {
+      selectedGroup = selectedGroup.filter({ hasText: name });
+    }
+
+    await expect(
+      selectedGroup.first(),
+      `The group conversation for ${selectedNames.join(' and ')} was not added to the DM list`
+    ).toBeVisible({ timeout: 10000 });
+    await selectedGroup.first().click();
+    await expect(composer).toBeVisible({ timeout: 15000 });
+  }
+
   async createGroup(friendIndices?: number[]): Promise<void> {
-    await this.dismissPermissionModalIfPresent();
-    const maxRetries = 6;
-    for (let attempt = 0; attempt < maxRetries; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await this.dismissPermissionModalIfPresent();
       await this.openSelectFriendsModal();
       await this.pickFriends(2, friendIndices);
-      await this.submitCreate();
-
       try {
-        await expect(this.selector.createGroupButton).toBeHidden({ timeout: 4000 });
-        await expect(this.selector.messageInput.first()).toBeVisible({ timeout: 6000 });
-        return;
-      } catch {
-        await this.dismissPermissionModalIfPresent();
-        const existingGroup = this.page
-          .locator(generateE2eSelector('chat.direct_message.chat_item.group_name'))
-          .or(this.page.locator('[data-e2e*="chat_item.group_name"]'))
-          .first();
-        if (await existingGroup.isVisible().catch(() => false)) {
-          await this.page.keyboard.press('Escape').catch(() => {});
-          await existingGroup.click({ force: true }).catch(() => {});
-          if (await this.selector.messageInput.isVisible({ timeout: 3000 }).catch(() => false)) {
-            return;
-          }
-        }
-        await this.page.keyboard.press('Escape').catch(() => {});
-        await this.page.waitForTimeout(1000);
+        await this.submitCreate();
+      } catch (error) {
+        const duplicateGroup =
+          error instanceof Error && /Resource already exists/i.test(error.message);
+        if (!duplicateGroup || friendIndices || attempt === 2) throw error;
+        // The dev accounts may already have a group for this exact pair of friends.
+        // Try a different pair; other server errors must still fail the test.
+        continue;
       }
+      await expect(this.selector.createGroupButton).toBeHidden({ timeout: 8000 });
+      await this.waitForSelectedGroupConversation();
+      return;
     }
-
-    const existingGroup = this.page
-      .locator(generateE2eSelector('chat.direct_message.chat_item.group_name'))
-      .or(this.page.locator('[data-e2e*="chat_item.group_name"]'))
-      .first();
-    if (await existingGroup.isVisible().catch(() => false)) {
-      await existingGroup.click({ force: true }).catch(() => {});
-    }
-
-    await expect(this.selector.createGroupButton)
-      .toBeHidden()
-      .catch(() => {});
-    await expect(this.selector.messageInput.first()).toBeVisible({ timeout: 8000 });
   }
 
   async clickEditButton(): Promise<void> {
@@ -165,6 +196,9 @@ export class MessagePage extends BasePage {
   }
 
   async openSelectFriendsModal(): Promise<void> {
+    this.firstUserNameText = '';
+    this.secondUserNameText = '';
+    this.selectedFriendNames = [];
     await this.dismissPermissionModalIfPresent();
     await this.selector.buttonCreateGroupSidebar.click();
     try {
@@ -189,26 +223,37 @@ export class MessagePage extends BasePage {
     return displayName || (await friend.locator('span:not([data-e2e])').last().innerText()).trim();
   }
 
+  private selectFriendIndices(totalFriends: number, count: number): number[] {
+    const pool = Array.from({ length: totalFriends }, (_, i) => i);
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    if (count !== 2) return pool.slice(0, count);
+    const pairs = pool.flatMap((first, index) =>
+      pool.slice(index + 1).map(second => [first, second])
+    );
+    const selection = pairs.find(
+      pair => !this.attemptedGroupSelections.has([...pair].sort((a, b) => a - b).join(','))
+    );
+    if (!selection) throw new Error('No unused friend pair remains for group creation.');
+    return selection;
+  }
+
   async pickFriends(count: number = 2, friendIndices?: number[]): Promise<void> {
     await expect
       .poll(() => this.selector.friendItems.count(), {
-        message: 'Wait until at least 1 friend is available',
+        message: `Wait until at least ${count} friends are available`,
         timeout: 10000,
       })
-      .toBeGreaterThanOrEqual(1);
+      .toBeGreaterThanOrEqual(count);
 
     const totalFriends = await this.selector.friendItems.count();
-    const actualCount = Math.min(count, totalFriends);
-    let indicesToPick = friendIndices;
-
-    if (!indicesToPick || indicesToPick.length < actualCount) {
-      const pool = Array.from({ length: totalFriends }, (_, i) => i);
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
-      }
-      indicesToPick = pool.slice(0, actualCount);
-    }
+    const indicesToPick =
+      friendIndices && friendIndices.length >= count
+        ? friendIndices
+        : this.selectFriendIndices(totalFriends, count);
+    this.attemptedGroupSelections.add([...indicesToPick].sort((a, b) => a - b).join(','));
 
     for (const idx of indicesToPick) {
       const item = this.selector.friendItems.nth(idx);
@@ -222,6 +267,9 @@ export class MessagePage extends BasePage {
       }
     }
 
+    this.selectedFriendNames = await Promise.all(
+      indicesToPick.map(index => this.getFriendName(this.selector.friendItems.nth(index)))
+    );
     if (indicesToPick[0] !== undefined) {
       const first = this.selector.friendItems.nth(indicesToPick[0]);
       this.firstUserNameText = await this.getFriendName(first).catch(() => '');
@@ -238,25 +286,23 @@ export class MessagePage extends BasePage {
       .first();
     await btn.click({ force: true });
 
-    const permissionModal = this.page.locator(
+    const errorModal = this.page.locator(
       generateE2eSelector('clan_page.settings.modal.permission')
     );
-    try {
-      await Promise.race([
-        btn.waitFor({ state: 'hidden', timeout: 5000 }),
-        permissionModal.waitFor({ state: 'visible', timeout: 5000 }),
-      ]);
-    } catch {
-      // Timeout waiting for either
-    }
+    const outcome = await Promise.race([
+      btn.waitFor({ state: 'hidden', timeout: 10000 }).then(() => 'closed' as const),
+      errorModal.waitFor({ state: 'visible', timeout: 10000 }).then(() => 'error' as const),
+    ]).catch(() => 'timeout' as const);
 
-    if (await permissionModal.isVisible().catch(() => false)) {
-      const modalBtn = permissionModal.locator('button').first();
-      await modalBtn.click({ force: true }).catch(() => {});
-      await permissionModal.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
-      await this.page.keyboard.press('Escape').catch(() => {});
-      await this.page.waitForTimeout(500);
+    if (outcome === 'error' || (await errorModal.isVisible().catch(() => false))) {
+      const details = (await errorModal.innerText().catch(() => '')).trim();
+      const suffix = details ? `: ${details}` : '.';
+      throw new Error(`The app displayed an error modal after the create action${suffix}`);
     }
+    if (outcome === 'timeout') {
+      throw new Error('The create dialog stayed open after submitting the action.');
+    }
+    await this.waitForSelectedGroupConversation();
   }
 
   async isGroupCreated(prevGroupCount: number): Promise<boolean> {
@@ -341,53 +387,18 @@ export class MessagePage extends BasePage {
 
   async addMemberToCurrentConversation(): Promise<void> {
     await this.dismissPermissionModalIfPresent();
+    const originalUrl = this.page.url();
+    this.firstUserNameText = (await this.selector.groupName.innerText()).trim();
     await this.selector.addUserButton.click();
-    await this.dismissPermissionModalIfPresent();
-    await expect(this.selector.friendItems.first()).toBeVisible({ timeout: 5000 });
-
-    const friendCount = await this.selector.friendItems.count();
-    let selected = false;
-    for (let i = 0; i < friendCount; i++) {
-      const candidate = this.selector.friendItems.nth(i);
-      if (await candidate.isVisible().catch(() => false)) {
-        const checkbox = candidate.locator('input[type="checkbox"]');
-        const isDisabled = await checkbox.getAttribute('disabled').catch(() => null);
-        if (isDisabled === null) {
-          if (await checkbox.count()) {
-            await checkbox.check({ force: true }).catch(() => candidate.click({ force: true }));
-          } else {
-            await candidate.click({ force: true });
-          }
-          selected = true;
-          break;
-        }
-      }
-    }
-    if (!selected && friendCount > 0) {
-      await this.selector.friendItems.first().click({ force: true });
-    }
-    await this.dismissPermissionModalIfPresent();
-    await this.selector.createGroupButton.click({ force: true });
-
-    const modalHidden = await this.selector.createGroupButton
-      .waitFor({ state: 'hidden', timeout: 5000 })
-      .then(() => true)
-      .catch(() => false);
-
-    if (!modalHidden) {
-      await this.page.keyboard.press('Escape');
-      await this.selector.createGroupButton
-        .waitFor({ state: 'hidden', timeout: 5000 })
-        .catch(() => {});
-      await this.dismissPermissionModalIfPresent();
-      const groupInSidebar = this.page
-        .locator(generateE2eSelector('chat.direct_message.chat_item.group_name'))
-        .first();
-      if (await groupInSidebar.isVisible().catch(() => false)) {
-        await groupInSidebar.click({ force: true });
-      }
-    }
-    await this.dismissPermissionModalIfPresent();
+    const candidate = this.selector.friendItems
+      .filter({ has: this.page.locator('input[type="checkbox"]:enabled') })
+      .first();
+    await expect(candidate).toBeVisible({ timeout: 10000 });
+    this.secondUserNameText = await this.getFriendName(candidate);
+    await candidate.locator('input[type="checkbox"]').check();
+    await this.submitCreate();
+    await expect(this.page).not.toHaveURL(originalUrl);
+    await expect(this.page).toHaveURL(/\/chat\/direct\/message\/[^/]+\/4(?:[?#].*)?$/);
   }
 
   async closeDM(username: string): Promise<void> {
@@ -513,20 +524,12 @@ export class MessagePage extends BasePage {
     await this.dismissPermissionModalIfPresent();
     this.groupNameText = groupName;
 
-    if (await this.selector.group.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await this.selector.group.click({ force: true }).catch(() => {});
-    }
-
-    const editBtn = this.selector.editGroupButton
-      .or(this.page.locator('[title="Click to edit group"], [aria-label="Click to edit group"]'))
-      .or(
-        this.page.locator('div:has-text("Click to edit group"), p:has-text("Click to edit group")')
-      )
-      .first();
-
-    await expect(editBtn).toBeVisible({ timeout: 5000 });
-    await editBtn.click({ force: true });
-
+    await expect(this.selector.messageInput).toBeVisible({ timeout: 10000 });
+    const headerName = this.page.locator(
+      generateE2eSelector('chat.direct_message.chat_item.namegroup')
+    );
+    await expect(headerName).toBeVisible({ timeout: 5000 });
+    await headerName.click();
     await expect(this.selector.groupNameInput).toBeVisible({ timeout: 5000 });
     await this.selector.groupNameInput.click();
     await this.selector.groupNameInput.fill('');
@@ -564,11 +567,29 @@ export class MessagePage extends BasePage {
     return groupName.includes(this.groupNameText);
   }
 
+  async openMessageActions(messageItem: Locator): Promise<void> {
+    await messageItem.scrollIntoViewIfNeeded().catch(() => {});
+    await messageItem.hover();
+
+    const optionButton = messageItem.locator(
+      `${generateE2eSelector('chat.hover_message_actions.button.base')}[title="Option"]`
+    );
+    const optionVisible = await optionButton
+      .waitFor({ state: 'visible', timeout: 3000 })
+      .then(() => true)
+      .catch(() => false);
+    if (optionVisible) {
+      await optionButton.click();
+      return;
+    }
+
+    await messageItem.click({ button: 'right', force: true });
+  }
+
   async pinLastMessage() {
     const lastMessage = this.selector.messages.last();
     await expect(lastMessage).toBeVisible({ timeout: 10000 });
-    await lastMessage.scrollIntoViewIfNeeded().catch(() => {});
-    await lastMessage.click({ button: 'right' });
+    await this.openMessageActions(lastMessage);
     if (!(await this.selector.pinMessageButton.isVisible({ timeout: 3000 }).catch(() => false))) {
       await this.page.keyboard.press('Escape').catch(() => {});
       await lastMessage.click({ button: 'right', force: true });
@@ -580,8 +601,7 @@ export class MessagePage extends BasePage {
 
   async pinSpecificMessage(messageItem: Locator) {
     await expect(messageItem).toBeVisible({ timeout: 10000 });
-    await messageItem.scrollIntoViewIfNeeded().catch(() => {});
-    await messageItem.click({ button: 'right' });
+    await this.openMessageActions(messageItem);
     const isPinVisible = await this.selector.pinMessageButton
       .isVisible({ timeout: 3000 })
       .catch(() => false);
@@ -834,11 +854,10 @@ export class MessagePage extends BasePage {
     return (await getImageHash(avatarSrc)) ?? '';
   }
 
-  async openForwardMessageModal(): Promise<void> {
-    const lastMsg = this.selector.messages.last();
+  async openForwardMessageModal(messageItem?: Locator): Promise<void> {
+    const lastMsg = messageItem ?? this.selector.messages.last();
     await expect(lastMsg).toBeVisible({ timeout: 10000 });
-    await lastMsg.hover();
-    await lastMsg.click({ button: 'right' });
+    await this.openMessageActions(lastMsg);
     const forwardBtn = this.selector.forwardMessageButton.first();
     if (!(await forwardBtn.isVisible({ timeout: 2000 }).catch(() => false))) {
       await lastMsg.click({ button: 'right', force: true });
@@ -1323,8 +1342,11 @@ export class MessagePage extends BasePage {
     await expect(this.selector.messageInput).toBeVisible({ timeout: 10000 });
   }
 
-  async pickFriendByName(username: string) {
-    return this.selector.friendItems.filter({ hasText: username }).first().click();
+  async pickFriendByName(username: string): Promise<void> {
+    const friend = this.selector.friendItems.filter({ hasText: username }).first();
+    await expect(friend).toBeVisible();
+    this.firstUserNameText = await this.getFriendName(friend);
+    await friend.locator('input[type="checkbox"]').check();
   }
 
   async pickAnotherFriendExcluding(excludedUsername: string): Promise<string> {
@@ -1333,36 +1355,30 @@ export class MessagePage extends BasePage {
     if (count > 0) {
       const randomIdx = Math.floor(Math.random() * count);
       const candidate = otherFriends.nth(randomIdx);
-      const text = await candidate.innerText().catch(() => '');
-      await candidate.click();
-      return text.split('\n')[0].trim();
+      const name = await this.getFriendName(candidate).catch(() => '');
+      await candidate.locator('input[type="checkbox"]').check();
+      this.secondUserNameText = name;
+      return name;
     }
     return '';
   }
 
   async createGroupWithUser(targetUsername: string): Promise<string> {
-    const maxRetries = 5;
-    for (let attempt = 0; attempt < maxRetries; attempt++) {
-      await this.openSelectFriendsModal();
-      await this.pickFriendByName(targetUsername);
-      const third = await this.pickAnotherFriendExcluding(targetUsername);
-      await this.submitCreate();
+    await this.openSelectFriendsModal();
+    const target = this.selector.friendItems.filter({ hasText: targetUsername }).first();
+    await expect(target).toBeVisible({ timeout: 5000 });
+    this.firstUserNameText = await this.getFriendName(target);
+    await target.click();
 
-      try {
-        const createBtn = this.selector.createGroupButton.or(
-          this.page.locator('button').filter({ hasText: /Create Group/i })
-        );
-        await expect(createBtn.first()).toBeHidden({ timeout: 5000 });
-        await expect(this.selector.messageInput).toBeVisible({ timeout: 8000 });
-        return third;
-      } catch {
-        await this.dismissPermissionModalIfPresent();
-        await this.page.keyboard.press('Escape').catch(() => {});
-        await this.page.waitForTimeout(1000);
-      }
+    this.secondUserNameText = await this.pickAnotherFriendExcluding(targetUsername);
+    if (!this.secondUserNameText) {
+      throw new Error(`No second friend is available to create a group with ${targetUsername}.`);
     }
-    await expect(this.selector.messageInput).toBeVisible({ timeout: 5000 });
-    return '';
+
+    await this.submitCreate();
+    await expect(this.selector.createGroupButton).toBeHidden({ timeout: 8000 });
+    await this.waitForSelectedGroupConversation();
+    return this.secondUserNameText;
   }
 
   async addUserToGroup(username: string) {
@@ -1427,7 +1443,9 @@ export class MessagePage extends BasePage {
   async verifyShortProfileIsUnknownUser() {
     await expect(this.selector.profiles.displayName).toBeHidden({ timeout: 2000 });
     await expect(this.selector.profiles.username).toBeHidden({ timeout: 2000 });
-    await expect(this.selector.anonymous.anonymousAvatar).toBeVisible({ timeout: 2000 });
+    await expect(this.page.getByText('No user information available', { exact: true })).toBeVisible(
+      { timeout: 5000 }
+    );
   }
 
   async openAnonymous() {
@@ -1532,7 +1550,7 @@ export class MessagePage extends BasePage {
     const lastMessage = this.selector.messages.filter({ hasText: username }).last();
     await expect(lastMessage).toBeVisible({ timeout: 5000 });
     await lastMessage.scrollIntoViewIfNeeded().catch(() => {});
-    await lastMessage.click({ button: 'right' });
+    await this.openMessageActions(lastMessage);
     if (!(await this.selector.markAsUnreadButton.isVisible({ timeout: 2500 }).catch(() => false))) {
       await this.page.keyboard.press('Escape').catch(() => {});
       await lastMessage.click({ button: 'right', force: true });
@@ -1827,11 +1845,12 @@ export class MessagePage extends BasePage {
   }
 
   async openSharedFiles(): Promise<void> {
-    await this.selector.headerGalleryButton.click();
-    const filesTab = this.page.locator('[data-e2e="chat-channel_message-header-button-file"]');
-    await expect(filesTab).toBeVisible({ timeout: 5000 });
-    await filesTab.click();
-    await expect(this.selector.sharedFiles.item.first()).toBeVisible({ timeout: 5000 });
+    const filesButton = this.page.locator(
+      generateE2eSelector('chat.channel_message.header.button.file')
+    );
+    await expect(filesButton).toBeVisible({ timeout: 5000 });
+    await filesButton.click();
+    await expect(this.selector.sharedFiles.item.first()).toBeVisible({ timeout: 15000 });
   }
 
   async verifySharedFileExists(fileName: string, sharedBy?: string): Promise<void> {

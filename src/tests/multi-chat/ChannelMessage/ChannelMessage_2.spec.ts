@@ -322,7 +322,9 @@ test.describe('Topic Messages - Banned User Restrictions and Role Mentions', () 
       await clanPageA.openChannelByName('general');
       await messageHelperA.sendTextMessage(testMessage);
       await clanPageB.openChannelByName('general');
-      await messagePageB.openForwardMessageModal();
+      const target = new MessageTestHelpers(pageB).getMessageItemLocator(testMessage).last();
+      await expect(target).toBeVisible({ timeout: 10000 });
+      await messagePageB.openForwardMessageModal(target);
 
       const isBannedChannelPresentOnForwardModal =
         await messagePageB.isChannelPresentOnForwardModal(channelName);

@@ -134,7 +134,11 @@ export class ClanSettingsPage extends BasePage {
 
   async clickSettingClanSection(section: string): Promise<void> {
     await this.dismissPermissionOrUnsavedModal();
+    if (!(await this.selector.buttons.sidebarItem.first().isVisible())) {
+      await this.openClanSettings();
+    }
     const sidebarItem = this.selector.buttons.sidebarItem.filter({ hasText: section });
+    await expect(sidebarItem).toBeVisible({ timeout: 10000 });
     await sidebarItem.click();
     await expect(sidebarItem).toBeVisible();
   }
@@ -160,35 +164,17 @@ export class ClanSettingsPage extends BasePage {
     const nameInput = this.selector.emoji.upload.input.name;
     await expect(nameInput).toBeVisible({ timeout: 5000 });
     await nameInput.fill(normalizedEmojiName);
-    await this.page.waitForTimeout(500);
-
-    const saveButton = this.page
-      .locator('button')
-      .filter({ hasText: /^Upload Emoji$/i })
-      .last();
-    await expect(saveButton).toBeVisible({ timeout: 5000 });
-    await expect(saveButton).toBeEnabled({ timeout: 5000 });
+    const saveButton = this.page.getByRole('button', { name: /^Upload Emoji$/i });
+    await expect(saveButton).toBeEnabled({ timeout: 10000 });
     await saveButton.click();
-    await expect(saveButton)
-      .toBeHidden({ timeout: 15000 })
-      .catch(async () => {
-        await nameInput.press('Enter').catch(() => {});
-        const closeBtn = this.page
-          .locator(
-            'button:has-text("Never Mind"), button:has-text("Cancel"), button[aria-label="Close"]'
-          )
-          .first();
-        if (await closeBtn.isVisible().catch(() => false)) {
-          await closeBtn.click({ force: true }).catch(() => {});
-        }
-      });
-    const emojiItem = this.selector.emoji.item.nameInput
-      .and(this.page.locator(`[value="${normalizedEmojiName}"]`))
-      .or(this.page.locator(`input:not([placeholder])[value="${normalizedEmojiName}"]`))
-      .first();
-    await expect(emojiItem)
-      .toBeVisible({ timeout: 10000 })
-      .catch(() => {});
+    await expect(nameInput).toBeHidden({ timeout: 30000 });
+    await expect(this.getEmojiEditButton(normalizedEmojiName)).toBeVisible({ timeout: 10000 });
+  }
+
+  private getEmojiEditButton(name: string) {
+    return this.page
+      .locator(generateE2eSelector('clan_page.settings.emoji.item.actions.edit'))
+      .filter({ hasText: `:${name.replace(/\s+/g, '')}:` });
   }
 
   async clickUploadImageSticker(): Promise<void> {
@@ -205,90 +191,47 @@ export class ClanSettingsPage extends BasePage {
     const normalizedStickerName = stickerName.replace(/\s+/g, '');
     const nameInput = this.selector.imageSticker.upload.input.name;
     await expect(nameInput).toBeVisible({ timeout: 5000 });
-    await nameInput.fill(stickerName);
+    await nameInput.fill(normalizedStickerName);
 
-    const uploadModal = nameInput.locator('xpath=ancestor::div[contains(@class, "fixed")][1]');
-    const saveButton = uploadModal
-      .locator('button')
-      .filter({ hasText: /^Upload Sticker$/i })
-      .or(uploadModal.locator(this.selector.imageSticker.upload.button.save))
-      .first();
-    await expect(saveButton).toBeVisible({ timeout: 5000 });
+    const saveButton = this.selector.imageSticker.upload.button.save;
+    await expect(saveButton).toBeEnabled({ timeout: 10000 });
     await saveButton.click();
-    await expect(saveButton)
-      .toBeHidden({ timeout: 15000 })
-      .catch(async () => {
-        await nameInput.press('Enter').catch(() => {});
-        const closeBtn = uploadModal
-          .locator(
-            'button:has-text("Never Mind"), button:has-text("Cancel"), button[aria-label="Close"]'
-          )
-          .first();
-        if (await closeBtn.isVisible().catch(() => false)) {
-          await closeBtn.click({ force: true }).catch(() => {});
-        }
-      });
-    const stickerItem = this.selector.imageSticker.item.name
-      .filter({ hasText: normalizedStickerName })
-      .or(this.page.getByText(normalizedStickerName, { exact: true }))
-      .or(this.page.locator(`[data-e2e*="image_sticker"]:has-text("${normalizedStickerName}")`))
-      .or(
-        this.page.locator(
-          `p:has-text("${normalizedStickerName}"), span:has-text("${normalizedStickerName}"), div:has-text("${normalizedStickerName}")`
-        )
-      );
-    await expect(stickerItem.first())
-      .toBeVisible({ timeout: 10000 })
-      .catch(() => {});
+    await expect(nameInput).toBeHidden({ timeout: 30000 });
+    await expect(
+      this.selector.imageSticker.item.name.filter({ hasText: normalizedStickerName })
+    ).toBeVisible({ timeout: 10000 });
   }
 
   async editEmojiName(oldName: string, newName: string): Promise<void> {
     const oldNormalizedName = oldName.replace(/\s+/g, '');
     const newNormalizedName = newName.replace(/\s+/g, '');
-    const nameInput = this.selector.emoji.item.nameInput
-      .and(this.page.locator(`[value="${oldNormalizedName}"]`))
-      .or(this.page.locator(`input:not([placeholder])[value="${oldNormalizedName}"]`))
-      .first();
-    await expect(nameInput).toBeVisible({ timeout: 5000 });
+    const editButton = this.getEmojiEditButton(oldNormalizedName);
+    await expect(editButton).toBeVisible({ timeout: 10000 });
+    await editButton.click();
+    const nameInput = this.selector.emoji.upload.input.name;
+    await expect(nameInput).toHaveValue(oldNormalizedName);
     await nameInput.fill(newNormalizedName);
-    await this.page.keyboard.press('Enter');
-    const editedNameInput = this.page
-      .locator(`input:not([placeholder])[value="${newNormalizedName}"]`)
-      .first();
-    await expect(editedNameInput).toBeVisible({ timeout: 5000 });
-    await this.page.waitForTimeout(1000);
+    const saveButton = this.page.getByRole('button', { name: /^Save(?: Changes)?$/i });
+    await expect(saveButton).toBeEnabled();
+    await saveButton.click();
+    await expect(nameInput).toBeHidden({ timeout: 15000 });
+    await expect(this.getEmojiEditButton(newNormalizedName)).toBeVisible({ timeout: 10000 });
+    await expect(editButton).toHaveCount(0);
   }
 
   async deleteEmoji(emojiName: string): Promise<void> {
     await this.dismissPermissionOrUnsavedModal();
     const normalizedName = emojiName.replace(/\s+/g, '');
-    const nameInput = this.selector.emoji.item.nameInput
-      .and(this.page.locator(`[value="${normalizedName}"]`))
-      .or(this.page.locator(`input:not([placeholder])[value="${normalizedName}"]`))
-      .first();
-    await expect(nameInput).toBeVisible({ timeout: 5000 });
-    const emojiItem = nameInput
-      .locator('xpath=ancestor::div[contains(@class, "flex") and .//img][1]')
-      .or(nameInput.locator('xpath=ancestor::div[contains(@class, "border-b")][1]'))
-      .or(nameInput.locator('xpath=ancestor::div[2]'))
-      .first();
+    const editButton = this.getEmojiEditButton(normalizedName);
+    await expect(editButton).toBeVisible({ timeout: 10000 });
+    const emojiItem = editButton.locator('xpath=ancestor::div[.//img][1]');
     await emojiItem.hover();
-    const deleteBtn = emojiItem
-      .locator(this.selector.emoji.item.delete)
-      .or(emojiItem.locator('[data-e2e*="delete"]'))
-      .or(emojiItem.getByRole('button', { name: 'X', exact: true }))
-      .or(emojiItem.locator('button, svg').last())
-      .first();
-    await deleteBtn.click({ force: true });
-    const confirmPrompt = this.page.getByText('Are you sure you want to delete');
+    await emojiItem.locator(this.selector.emoji.item.delete).click();
+    const confirmPrompt = this.page.getByText('Are you sure you want to delete', { exact: false });
     await expect(confirmPrompt).toBeVisible({ timeout: 5000 });
-    const deleteConfirmBtn = this.page
-      .locator('div, button, span')
-      .filter({ hasText: /^Delete$/ })
-      .last();
-    await deleteConfirmBtn.click();
+    await this.page.locator(generateE2eSelector('modal.confirm_modal.button.confirm')).click();
     await expect(confirmPrompt).toBeHidden({ timeout: 10000 });
-    await expect(nameInput).toBeHidden({ timeout: 10000 });
+    await expect(editButton).toHaveCount(0, { timeout: 10000 });
   }
 
   async editImageStickerName(oldName: string, newName: string): Promise<void> {
@@ -358,10 +301,9 @@ export class ClanSettingsPage extends BasePage {
     }
     const confirmPrompt = this.page.getByText('Are you sure you want to delete');
     await expect(confirmPrompt).toBeVisible({ timeout: 5000 });
-    const deleteConfirmBtn = this.page
-      .locator('div, button, span')
-      .filter({ hasText: /^Delete$/ })
-      .last();
+    const deleteConfirmBtn = this.page.locator(
+      generateE2eSelector('modal.confirm_modal.button.confirm')
+    );
     await deleteConfirmBtn.click();
     await expect(confirmPrompt).toBeHidden({ timeout: 10000 });
     await expect(name).toBeHidden({ timeout: 10000 });
@@ -377,26 +319,10 @@ export class ClanSettingsPage extends BasePage {
     await expect(nameInput).toBeVisible({ timeout: 5000 });
     await nameInput.fill(voiceStickerName);
 
-    const uploadModal = nameInput.locator('xpath=ancestor::div[contains(@class, "fixed")][1]');
-    const saveButton = uploadModal
-      .locator(this.selector.voiceSticker.upload.button.save)
-      .or(uploadModal.locator('button', { hasText: /Upload/i }))
-      .first();
-    await expect(saveButton).toBeVisible({ timeout: 5000 });
-    await saveButton.click({ force: true });
-    await expect(saveButton)
-      .toBeHidden({ timeout: 15000 })
-      .catch(async () => {
-        await nameInput.press('Enter').catch(() => {});
-        const closeBtn = uploadModal
-          .locator(
-            'button:has-text("Never Mind"), button:has-text("Cancel"), button[aria-label="Close"]'
-          )
-          .first();
-        if (await closeBtn.isVisible().catch(() => false)) {
-          await closeBtn.click({ force: true }).catch(() => {});
-        }
-      });
+    const saveButton = this.selector.voiceSticker.upload.button.save;
+    await expect(saveButton).toBeEnabled({ timeout: 10000 });
+    await saveButton.click();
+    await expect(nameInput).toBeHidden({ timeout: 30000 });
     await expect(this.getVoiceStickerName(voiceStickerName)).toBeVisible({ timeout: 10000 });
   }
 
@@ -435,10 +361,9 @@ export class ClanSettingsPage extends BasePage {
       .click();
     const confirmPrompt = this.page.getByText('Are you sure you want to delete');
     if (await confirmPrompt.isVisible({ timeout: 3000 }).catch(() => false)) {
-      const deleteConfirmBtn = this.page
-        .locator('div, button, span')
-        .filter({ hasText: /^Delete$/ })
-        .last();
+      const deleteConfirmBtn = this.page.locator(
+        generateE2eSelector('modal.confirm_modal.button.confirm')
+      );
       await deleteConfirmBtn.click();
       await expect(confirmPrompt).toBeHidden({ timeout: 10000 });
     }

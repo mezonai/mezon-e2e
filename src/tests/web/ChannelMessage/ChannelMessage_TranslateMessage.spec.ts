@@ -65,9 +65,9 @@ test.describe('Channel Messages - Message Translation (PR #14329)', () => {
     await expect(msgLocator).toBeVisible({ timeout: 10000 });
 
     await AllureReporter.step('Open context menu and click Translate Message', async () => {
-      await msgLocator.click({ button: 'right' });
+      await messagePage.openMessageActions(msgLocator);
       const translateItem = page
-        .locator('[role="menuitem"], .contexify_item')
+        .locator('[data-e2e="chat-message_action_modal-button-base"]')
         .filter({ hasText: /Translate Message|Dịch tin nhắn/i })
         .first();
       await expect(translateItem).toBeVisible({ timeout: 5000 });
@@ -131,13 +131,13 @@ test.describe('Channel Messages - Message Translation (PR #14329)', () => {
     await expect(msgLocator).toBeVisible({ timeout: 10000 });
 
     const translateItem = page
-      .locator('[role="menuitem"], .contexify_item')
+      .locator('[data-e2e="chat-message_action_modal-button-base"]')
       .filter({ hasText: /Translate Message|Dịch tin nhắn/i })
       .first();
 
     await expect(async () => {
       await page.keyboard.press('Escape').catch(() => {});
-      await msgLocator.click({ button: 'right' });
+      await messagePage.openMessageActions(msgLocator);
       await expect(translateItem).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 12000, intervals: [500, 1000] });
 
@@ -198,6 +198,7 @@ test.describe('Channel Messages - Message Translation (PR #14329)', () => {
       tag: ['channel-message', 'translation', 'spoiler', 'pr-14329'],
     });
 
+    const messagePage = new MessagePage(page);
     const uniqueSpoiler = `spoiler secret ${Date.now()}`;
     const spoilerText = `||${uniqueSpoiler}||`;
     const composer = page
@@ -214,8 +215,12 @@ test.describe('Channel Messages - Message Translation (PR #14329)', () => {
       .last();
     await expect(msgLocator).toBeVisible({ timeout: 10000 });
 
-    await msgLocator.click({ button: 'right' });
-    await expect(page.getByText(/Copy Text|Sao chép/i).first()).toBeVisible({ timeout: 5000 });
+    await messagePage.openMessageActions(msgLocator);
+    await expect(
+      page
+        .locator('[data-e2e="chat-message_action_modal-button-base"]')
+        .filter({ hasText: /^Copy Text$/i })
+    ).toBeVisible({ timeout: 5000 });
     await expect(page.getByText(/Translate Message|Dịch tin nhắn/i)).toHaveCount(0);
     await page.keyboard.press('Escape');
   });

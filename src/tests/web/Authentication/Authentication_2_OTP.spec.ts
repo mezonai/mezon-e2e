@@ -1,7 +1,7 @@
 import { AllureConfig, TestSetups } from '@/config/allure.config';
 import { AccountCredentials, WEBSITE_CONFIGS } from '@/config/environment';
 import { AllureReporter } from '@/utils/allureHelpers';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.describe('Authentication - OTP Flow, Resend Timer & Invalid OTP Validation', () => {
   const loginUrl = `${WEBSITE_CONFIGS.MEZON.baseURL}/login`;
@@ -15,7 +15,7 @@ test.describe('Authentication - OTP Flow, Resend Timer & Invalid OTP Validation'
     });
   });
 
-  async function requestOtpForEmail(page: any, email: string): Promise<boolean> {
+  async function requestOtpForEmail(page: Page, email: string): Promise<void> {
     await page.goto(loginUrl, { waitUntil: 'domcontentloaded' });
     const emailOtpLink = page
       .locator('a[href*="login_type=emailotp"], a:has-text("Login with Email OTP")')
@@ -44,10 +44,19 @@ test.describe('Authentication - OTP Flow, Resend Timer & Invalid OTP Validation'
       .getByRole('textbox', { name: 'Digit 1' })
       .or(page.locator('#otp-0, input[maxlength="1"]'))
       .first();
-    return await firstOtpInput
-      .waitFor({ state: 'visible', timeout: 20000 })
-      .then(() => true)
-      .catch(() => false);
+    try {
+      await expect(firstOtpInput).toBeVisible({ timeout: 20000 });
+    } catch (error) {
+      if (await page.getByText('Mezon Guard', { exact: true }).isVisible()) {
+        throw new Error(
+          'OTP setup is blocked by Mezon Guard. Use an E2E environment/account configured for automated authentication.'
+        );
+      }
+      const alert = page.getByRole('alert').first();
+      if (await alert.isVisible())
+        throw new Error(`OTP request rejected: ${await alert.innerText()}`);
+      throw error;
+    }
   }
 
   test('TC01: Requesting OTP shows 6-digit numeric inputs and auto-advances focus', async ({
@@ -55,8 +64,7 @@ test.describe('Authentication - OTP Flow, Resend Timer & Invalid OTP Validation'
   }) => {
     await AllureReporter.addLabels({ tag: ['auth', 'otp'] });
 
-    const otpVisible = await requestOtpForEmail(page, AccountCredentials.account8.email);
-    expect(otpVisible).toBe(true);
+    await requestOtpForEmail(page, AccountCredentials.account8.email);
 
     await AllureReporter.step('Verify 6 OTP inputs accept digits and advance focus', async () => {
       const otp0 = page.getByRole('textbox', { name: 'Digit 1' });
@@ -78,8 +86,7 @@ test.describe('Authentication - OTP Flow, Resend Timer & Invalid OTP Validation'
   }) => {
     await AllureReporter.addLabels({ tag: ['auth', 'otp'] });
 
-    const otpVisible = await requestOtpForEmail(page, AccountCredentials.account9.email);
-    expect(otpVisible).toBe(true);
+    await requestOtpForEmail(page, AccountCredentials.account9.email);
 
     await AllureReporter.step('Verify OTP fallback navigation controls are visible', async () => {
       await expect(page.getByRole('button', { name: /Login with password/i })).toBeVisible({
@@ -98,8 +105,7 @@ test.describe('Authentication - OTP Flow, Resend Timer & Invalid OTP Validation'
   }) => {
     await AllureReporter.addLabels({ tag: ['auth', 'otp', 'validation'] });
 
-    const otpVisible = await requestOtpForEmail(page, AccountCredentials.account7.email);
-    expect(otpVisible).toBe(true);
+    await requestOtpForEmail(page, AccountCredentials.account7.email);
 
     await AllureReporter.step('Enter invalid 000000 OTP and submit', async () => {
       for (let d = 1; d <= 6; d++) {
@@ -126,8 +132,7 @@ test.describe('Authentication - OTP Flow, Resend Timer & Invalid OTP Validation'
   }) => {
     await AllureReporter.addLabels({ tag: ['auth', 'otp', 'navigation'] });
 
-    const otpVisible = await requestOtpForEmail(page, AccountCredentials.account6.email);
-    expect(otpVisible).toBe(true);
+    await requestOtpForEmail(page, AccountCredentials.account6.email);
 
     await AllureReporter.step(
       'Click Change Your Email and verify return to email form',
@@ -146,8 +151,7 @@ test.describe('Authentication - OTP Flow, Resend Timer & Invalid OTP Validation'
     );
 
     await AllureReporter.step('Switch to Login with Password from OTP screen', async () => {
-      const otpAgain = await requestOtpForEmail(page, AccountCredentials.account5.email);
-      expect(otpAgain).toBe(true);
+      await requestOtpForEmail(page, AccountCredentials.account5.email);
 
       const loginPwdBtn = page.getByRole('button', { name: /Login with password/i });
       await expect(loginPwdBtn).toBeVisible({ timeout: 5000 });

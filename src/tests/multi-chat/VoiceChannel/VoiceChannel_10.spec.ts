@@ -147,42 +147,36 @@ test.describe('Voice Channel - ACL Connect Overrides, Reconnection, Breakout Roo
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
       await clanPageA.createNewChannel(ChannelType.VOICE, channelName);
-      await clanPageA.joinVoiceChannel(channelName);
+      expect(await clanPageA.joinVoiceChannel(channelName)).toBe(true);
 
       await AllureReporter.step('Verify initial voice connection status is active', async () => {
-        const controlBar = pageA
-          .locator('[data-e2e*="control_bar"], #mezonSfuRoom footer, div[class*="controlBar"]')
-          .first();
+        const controlBar = clanPageA.selector.screen.voiceRoom.controlBar;
         await expect(controlBar).toBeVisible({ timeout: 10000 });
       });
 
       await AllureReporter.step(
         'Simulate connection disruption and verify reconnect UI indicator',
         async () => {
-          // Disconnect browser context offline briefly
           await pageA.context().setOffline(true);
-          await pageA.waitForTimeout(2000);
-
-          // Verify offline or reconnect banner / control bar state
-          const sfuHeader = pageA.locator('#mezonSfuRoom, [data-e2e*="voice_room"]').first();
-          expect(await sfuHeader.isVisible()).toBe(true);
-
-          // Restore network connectivity
-          await pageA.context().setOffline(false);
-          await pageA.waitForTimeout(2000);
+          try {
+            await expect(clanPageA.selector.screen.voiceRoom.connectionStatus).toContainText(
+              /reconnecting|connecting|disconnected|connection.*failed/i,
+              { timeout: 15000 }
+            );
+          } finally {
+            await pageA.context().setOffline(false);
+          }
         }
       );
 
       await AllureReporter.step(
         'Verify voice room remains functional after reconnection',
         async () => {
-          const inRoom = await pageA
-            .locator(
-              '#mezonSfuRoom, [data-e2e*="control_bar"], #btn-meet-micro, [data-e2e*="voice_room"]'
-            )
-            .first()
-            .isVisible({ timeout: 10000 });
-          expect(inRoom).toBe(true);
+          await expect(clanPageA.selector.screen.voiceRoom.connectionStatus).toContainText(
+            /(?:Voice|Video) Connected/i,
+            { timeout: 30000 }
+          );
+          await expect(clanPageA.selector.screen.voiceRoom.microphoneButton).toBeEnabled();
           await clanPageA.leaveVoiceChannel(channelName).catch(() => {});
         }
       );
@@ -208,7 +202,7 @@ test.describe('Voice Channel - ACL Connect Overrides, Reconnection, Breakout Roo
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
       await clanPageA.createNewChannel(ChannelType.VOICE, channelName);
-      await clanPageA.joinVoiceChannel(channelName);
+      expect(await clanPageA.joinVoiceChannel(channelName)).toBe(true);
 
       await AllureReporter.step('Check breakout room controls in voice session menu', async () => {
         // Find breakout room button or session controls
@@ -255,12 +249,10 @@ test.describe('Voice Channel - ACL Connect Overrides, Reconnection, Breakout Roo
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
       await clanPageA.createNewChannel(ChannelType.VOICE, channelName);
-      await clanPageA.joinVoiceChannel(channelName);
+      expect(await clanPageA.joinVoiceChannel(channelName)).toBe(true);
 
       await AllureReporter.step('Verify screen share and PiP controls on control bar', async () => {
-        const shareScreenBtn = pageA
-          .locator('#btn-meet-screen, button[title*="Share Screen"]')
-          .first();
+        const shareScreenBtn = clanPageA.selector.screen.voiceRoom.shareScreenButton;
         await expect(shareScreenBtn).toBeVisible({ timeout: 5000 });
 
         // Picture-in-Picture button toggle check
@@ -298,11 +290,11 @@ test.describe('Voice Channel - ACL Connect Overrides, Reconnection, Breakout Roo
     try {
       await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage3, pageA);
       await clanPageA.createNewChannel(ChannelType.VOICE, channelName);
-      await clanPageA.joinVoiceChannel(channelName);
+      expect(await clanPageA.joinVoiceChannel(channelName)).toBe(true);
 
       await AllureReporter.step('Verify voice room audio/video control buttons', async () => {
-        const micBtn = pageA.locator('#btn-meet-micro, button[title*="Mute"]').first();
-        const camBtn = pageA.locator('#btn-meet-camera, button[title*="Camera"]').first();
+        const micBtn = clanPageA.selector.screen.voiceRoom.microphoneButton;
+        const camBtn = clanPageA.selector.screen.voiceRoom.cameraButton;
         await expect(micBtn).toBeVisible({ timeout: 5000 });
         await expect(camBtn).toBeVisible({ timeout: 5000 });
 

@@ -124,7 +124,6 @@ test.describe('Upload File - Large/Resume, Video Resilience, Search Album, Audio
     fs.writeFileSync(img2, ONE_PIXEL_PNG);
 
     const clanPage = new ClanPage(page);
-    const messagePage = new MessagePage(page);
     const messageHelpers = new MessageTestHelpers(page);
     await clanPage.closeAllModals();
 
@@ -138,14 +137,17 @@ test.describe('Upload File - Large/Resume, Video Resilience, Search Album, Audio
       page.locator(generateE2eSelector('message.item')).filter({ hasText: marker }).last()
     ).toBeVisible({ timeout: 15000 });
 
-    await messagePage.openSearchModalbyPressCtrlK();
-    const searchInput = page.locator('input[placeholder*="Search" i]').first();
-    if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await searchInput.fill(marker);
-      await searchInput.press('Enter');
-      await expect(page.getByText(marker).first()).toBeVisible({ timeout: 10000 });
-      await page.keyboard.press('Escape');
-    }
+    const searchInput = page.locator(generateE2eSelector('chat.search_message.input.select'));
+    await expect(searchInput).toBeVisible({ timeout: 5000 });
+    await searchInput.fill(marker);
+    await searchInput.press('Enter');
+    const resultsHeading = page.getByRole('heading', { name: /results/i }).first();
+    await expect(resultsHeading).toBeVisible({ timeout: 10000 });
+    const resultsPanel = resultsHeading.locator('..').locator('..');
+    await expect(resultsPanel.getByText(marker, { exact: true }).last()).toBeVisible({
+      timeout: 10000,
+    });
+    await page.keyboard.press('Escape');
   });
 
   test('TC04: Verify audio record control and image QR pipeline do not block composer (MED-09, MED-10)', async ({

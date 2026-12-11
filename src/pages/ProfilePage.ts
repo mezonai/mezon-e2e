@@ -215,7 +215,9 @@ export class ProfilePage extends BasePage {
     const settingsSwitch = await this.getSettingsSwitch(type);
     if ((await this.isSettingsSwitchEnabled(type)) !== enabled) {
       if ((await settingsSwitch.getAttribute('type')) === 'checkbox') {
-        await settingsSwitch.setChecked(enabled, { force: true });
+        const label = settingsSwitch.locator('xpath=ancestor::label[1]');
+        if (await label.count()) await label.click();
+        else await settingsSwitch.setChecked(enabled);
       } else {
         await settingsSwitch.click();
       }
@@ -412,9 +414,10 @@ export class ProfilePage extends BasePage {
     const saveBtn = this.selector.buttons.saveChangesUserProfile
       .or(this.page.locator('button').filter({ hasText: /^Save( Changes)?$/i }))
       .first();
-    if (await saveBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await saveBtn.click();
-    }
+    await expect(saveBtn).toBeVisible({ timeout: 10000 });
+    await expect(saveBtn).toBeEnabled();
+    await saveBtn.click();
+    await expect(saveBtn).toBeHidden({ timeout: 30000 });
   }
 
   async resetChangesUserProfile() {
@@ -525,6 +528,9 @@ export class ProfilePage extends BasePage {
   private async readProfileStatus(locator: Locator): Promise<string> {
     try {
       const status = await locator.first().evaluate(el => {
+        if (el.getAttribute('data-e2e') === 'icon-profile_status' && el.childElementCount === 0) {
+          return 'Invisible';
+        }
         const getStr = (node: Element) => {
           let str = '';
           if (node.className) {
@@ -653,20 +659,17 @@ export class ProfilePage extends BasePage {
   }
 
   async verifyNewProfileStatusVisibleDueToLocator(userLocator: Locator, expectedStatus: string) {
-    const innerStatus = userLocator
-      .locator(this.selector.shortProfile.profileStatus.status)
-      .or(
-        userLocator.locator(
-          '.status-user-background, [class*="status-user"], .bg-red-500, .bg-green-500, [data-e2e*="profile_status"]'
-        )
+    const profileStatus = userLocator.locator(generateE2eSelector('icon.profile_status')).first();
+    await expect(profileStatus).toBeVisible({ timeout: 10000 });
+    await expect
+      .poll(
+        async () => {
+          const actualStatus = await this.readProfileStatus(profileStatus);
+          return expectedStatus.toLowerCase().includes(actualStatus.toLowerCase());
+        },
+        { timeout: 10000, message: `Profile status should update to ${expectedStatus}` }
       )
-      .or(userLocator.locator('div.rounded-full:has(div.rounded-full)'))
-      .first();
-    const profileStatus =
-      (await innerStatus.count().catch(() => 0)) > 0 ? innerStatus : userLocator;
-    const actualStatus = await this.getProfileStatus(profileStatus);
-
-    expect(expectedStatus.toLowerCase()).toContain(actualStatus.toLowerCase());
+      .toBe(true);
   }
 
   async getUserProfileLocator() {

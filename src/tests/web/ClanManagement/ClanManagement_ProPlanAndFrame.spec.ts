@@ -488,8 +488,12 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
 
         const isAutoPressed = (await automaticBtn.getAttribute('aria-pressed')) === 'true';
         const targetBtn = isAutoPressed ? noFrameBtn : automaticBtn;
+        await expect(
+          targetBtn,
+          'This avatar-frame regression requires a Pro account or an account with an existing frame'
+        ).toBeEnabled();
         await targetBtn.scrollIntoViewIfNeeded();
-        await targetBtn.click({ force: true });
+        await targetBtn.click();
 
         const saveBtn = page.getByRole('button', { name: /^Save Changes$/i }).first();
         await expect(saveBtn).toBeVisible({ timeout: 5000 });

@@ -68,7 +68,7 @@ test.describe('Upload File - PDF Viewer Modal', () => {
     await AllureReporter.step('Upload PDF file and send message', async () => {
       const fileInput = page.locator('#preview_img, input[type="file"]').first();
       await fileInput.setInputFiles(pdfPath);
-      await page.waitForTimeout(1000);
+      await messageHelpers.waitForAttachmentPreview('sample-e2e-doc.pdf');
       await messageHelpers.sendTextMessage('Attached sample PDF');
     });
 
