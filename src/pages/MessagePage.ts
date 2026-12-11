@@ -124,18 +124,47 @@ export class MessagePage extends BasePage {
 
       try {
         await expect(this.selector.createGroupButton).toBeHidden({ timeout: 4000 });
+        if (
+          !(await this.selector.messageInput
+            .first()
+            .isVisible({ timeout: 3000 })
+            .catch(() => false))
+        ) {
+          const createdGroup = this.page
+            .locator(generateE2eSelector('chat.direct_message.chat_item.group_name'))
+            .or(this.selector.groupName)
+            .or(
+              this.page.locator(
+                '[data-e2e*="chat_item-group_name"], [data-e2e*="chat_item-namegroup"]'
+              )
+            )
+            .first();
+          if (await createdGroup.isVisible({ timeout: 3000 }).catch(() => false)) {
+            await createdGroup.click({ force: true }).catch(() => {});
+          }
+        }
         await expect(this.selector.messageInput.first()).toBeVisible({ timeout: 6000 });
         return;
       } catch {
         await this.dismissPermissionModalIfPresent();
         const existingGroup = this.page
           .locator(generateE2eSelector('chat.direct_message.chat_item.group_name'))
-          .or(this.page.locator('[data-e2e*="chat_item.group_name"]'))
+          .or(this.selector.groupName)
+          .or(
+            this.page.locator(
+              '[data-e2e*="chat_item-group_name"], [data-e2e*="chat_item-namegroup"]'
+            )
+          )
           .first();
         if (await existingGroup.isVisible().catch(() => false)) {
           await this.page.keyboard.press('Escape').catch(() => {});
           await existingGroup.click({ force: true }).catch(() => {});
-          if (await this.selector.messageInput.isVisible({ timeout: 3000 }).catch(() => false)) {
+          if (
+            await this.selector.messageInput
+              .first()
+              .isVisible({ timeout: 3000 })
+              .catch(() => false)
+          ) {
             return;
           }
         }
@@ -146,7 +175,10 @@ export class MessagePage extends BasePage {
 
     const existingGroup = this.page
       .locator(generateE2eSelector('chat.direct_message.chat_item.group_name'))
-      .or(this.page.locator('[data-e2e*="chat_item.group_name"]'))
+      .or(this.selector.groupName)
+      .or(
+        this.page.locator('[data-e2e*="chat_item-group_name"], [data-e2e*="chat_item-namegroup"]')
+      )
       .first();
     if (await existingGroup.isVisible().catch(() => false)) {
       await existingGroup.click({ force: true }).catch(() => {});

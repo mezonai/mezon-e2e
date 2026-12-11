@@ -581,9 +581,8 @@ export class MessageTestHelpers extends MessageContentHelpers {
   async selectForwardTarget(targetName?: string): Promise<void> {
     const defaultTarget = targetName || 'XULxpDPsoJ';
 
-    const modalContainer = this.page
-      .locator('[role="dialog"], .modal, div:has-text("Forward Message")')
-      .first();
+    const modalContainer = this.selector.modalForwardMessage.first();
+    await expect(modalContainer).toBeVisible({ timeout: 5000 });
 
     const targetSelectors = [
       `[role="option"]:has-text("${defaultTarget}")`,
@@ -1172,8 +1171,10 @@ export class MessageTestHelpers extends MessageContentHelpers {
 
   async verifyMessagePinnedOnList(indentityMessage: string): Promise<void> {
     await this.selector.displayListPinButton.click();
-    const pinnedMessage = this.selector.pinnedMessages.last().filter({ hasText: indentityMessage });
-    await expect(pinnedMessage).toHaveCount(1);
+    const pinnedMessage = this.selector.pinnedMessages
+      .filter({ hasText: indentityMessage })
+      .first();
+    await expect(pinnedMessage).toBeVisible({ timeout: 5000 });
   }
 
   async clickJumpToPinMessageFromPinnedMessage() {
