@@ -114,6 +114,51 @@ test.describe('Channel Messages - Extended Markdown, Rich Paste, Long Message Sp
     });
   });
 
+  test('TC02b: Preserve nested lists, quote, and named link when pasting rich HTML', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['composer', 'rich-paste', 'nested-list', 'quote'] });
+    const clanPage = new ClanPage(page);
+    await clanPage.closeAllModals();
+
+    const composer = page.locator(generateE2eSelector('mention.input')).first();
+    await expect(composer).toBeVisible({ timeout: 10000 });
+    await composer.click();
+    const marker = `RichStructure_${Date.now().toString(36)}`;
+    await composer.evaluate((element, token) => {
+      const transfer = new DataTransfer();
+      transfer.setData(
+        'text/html',
+        `<blockquote><p>Quoted_${token}</p></blockquote><ul><li>Parent_${token}<ul><li>Child_${token}</li></ul></li></ul><p><a href="https://example.com/${token}">NamedLink_${token}</a></p>`
+      );
+      transfer.setData(
+        'text/plain',
+        `Quoted_${token} Parent_${token} Child_${token} NamedLink_${token}`
+      );
+      element.dispatchEvent(
+        new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: transfer })
+      );
+    }, marker);
+
+    await expect(composer.locator('blockquote')).toContainText(`Quoted_${marker}`);
+    await expect(composer.locator('ul li ul li')).toContainText(`Child_${marker}`);
+    await expect(composer.locator(`a[href="https://example.com/${marker}"]`)).toHaveText(
+      `NamedLink_${marker}`
+    );
+
+    await page.keyboard.press('Enter');
+    const message = page
+      .locator(generateE2eSelector('message.item'))
+      .filter({ hasText: `Quoted_${marker}` })
+      .last();
+    await expect(message).toBeVisible({ timeout: 10000 });
+    await expect(message.locator('blockquote')).toContainText(`Quoted_${marker}`);
+    await expect(message.locator('ul li ul li')).toContainText(`Child_${marker}`);
+    await expect(message.locator(`a[href="https://example.com/${marker}"]`)).toHaveText(
+      `NamedLink_${marker}`
+    );
+  });
+
   test('TC03: Verify long message auto-splits within 3x limit and oversized message triggers .txt modal (MSG-03)', async ({
     page,
   }) => {

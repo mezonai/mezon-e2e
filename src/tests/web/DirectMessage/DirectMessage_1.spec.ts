@@ -225,7 +225,9 @@ test.describe('Direct Messages - Invoice Status, Conversation Pins, and Group Ca
     });
   });
 
-  test('Verify that button call is hidden on group header', async ({ page }) => {
+  test('Verify call and video call actions are available on a group DM header', async ({
+    page,
+  }) => {
     await AllureReporter.addWorkItemLinks({
       tms: '63506',
     });
@@ -237,14 +239,14 @@ test.describe('Direct Messages - Invoice Status, Conversation Pins, and Group Ca
       await messagePage.createGroup();
     });
 
-    await AllureReporter.step('Verify call button is hidden on group header', async () => {
+    await AllureReporter.step('Verify call button is available on group header', async () => {
       const callButtonVisible = await messagePage.isCallButtonVisibleOnGroupHeader();
-      expect(callButtonVisible).toBe(false);
+      expect(callButtonVisible).toBe(true);
     });
 
-    await AllureReporter.step('Verify video call button is hidden on group header', async () => {
+    await AllureReporter.step('Verify video call button is available on group header', async () => {
       const videoCallButtonVisible = await messagePage.isVideoCallButtonVisibleOnGroupHeader();
-      expect(videoCallButtonVisible).toBe(false);
+      expect(videoCallButtonVisible).toBe(true);
     });
   });
 });
