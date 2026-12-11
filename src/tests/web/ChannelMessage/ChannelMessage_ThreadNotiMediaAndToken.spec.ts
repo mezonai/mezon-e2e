@@ -151,7 +151,10 @@ test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Medi
 
     const msgItem = page.locator('[data-e2e="message-item"]').filter({ hasText: caption }).last();
     await expect(msgItem).toBeVisible({ timeout: 15000 });
-    const modalOverlay = page.locator('div.fixed.z-50.inset-0, div.fixed.z-40.inset-0').first();
+    const modalOverlay = page
+      .locator('div.fixed.inset-0[class*="z-"], [role="dialog"]')
+      .filter({ has: page.locator('img') })
+      .last();
     await expect(async () => {
       const msgImg = msgItem.locator('img:not([data-e2e="avatar-image"])').last();
       await expect(msgImg).toBeVisible({ timeout: 3000 });
@@ -190,7 +193,10 @@ test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Medi
 
     const msgItem = page.locator('[data-e2e="message-item"]').filter({ hasText: caption }).last();
     await expect(msgItem).toBeVisible({ timeout: 15000 });
-    const modalOverlay = page.locator('div.fixed.z-50.inset-0, div.fixed.z-40.inset-0').first();
+    const modalOverlay = page
+      .locator('div.fixed.inset-0[class*="z-"], [role="dialog"]')
+      .filter({ has: page.locator('img') })
+      .last();
     await expect(async () => {
       const msgImg = msgItem.locator('img:not([data-e2e="avatar-image"])').last();
       await expect(msgImg).toBeVisible({ timeout: 3000 });

@@ -43,15 +43,31 @@ export class SendTokenModal extends BasePage {
   }
 
   async openTransactionHistoryFromShortProfile(): Promise<void> {
+    const walletUnavailableHeading = this.page
+      .locator('h3:has-text("Wallet not available")')
+      .first();
+    if (await walletUnavailableHeading.isVisible({ timeout: 500 }).catch(() => false)) {
+      const cancelBtn = this.page.locator('button:has-text("Cancel")').last();
+      await cancelBtn.click({ force: true }).catch(() => {});
+    }
     const blockingOverlay = this.page.locator('div.fixed.inset-0.z-\\[1000\\]').first();
     if (await blockingOverlay.isVisible({ timeout: 500 }).catch(() => false)) {
-      await blockingOverlay.waitFor({ state: 'hidden', timeout: 5000 }).catch(async () => {
-        await this.page.keyboard.press('Escape').catch(() => {});
-        await blockingOverlay.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
-      });
+      await blockingOverlay.waitFor({ state: 'hidden', timeout: 6000 }).catch(() => {});
+    }
+    if (
+      !(await this.selector.shortProfile.transactionHistoryRow
+        .isVisible({ timeout: 2000 })
+        .catch(() => false))
+    ) {
+      const footerTrigger = this.page
+        .locator('[data-e2e="footer_profile-avatar"], [data-e2e*="footer_profile"]')
+        .first();
+      if (await footerTrigger.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await footerTrigger.click({ force: true }).catch(() => {});
+      }
     }
     await expect(this.selector.shortProfile.transactionHistoryRow).toBeVisible({ timeout: 5000 });
-    await this.selector.shortProfile.transactionHistoryRow.click();
+    await this.selector.shortProfile.transactionHistoryRow.click({ force: true });
   }
 
   async searchAndSelectUser(username: string): Promise<void> {

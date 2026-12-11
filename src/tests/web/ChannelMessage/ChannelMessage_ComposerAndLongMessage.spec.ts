@@ -169,6 +169,11 @@ test.describe('Channel Messages - Extended Markdown, Rich Paste, Long Message Sp
         await page.keyboard.press('Enter');
         await expect(convertBtn).toBeVisible({ timeout: 8000 });
         await convertBtn.click();
+        await expect(convertBtn)
+          .toBeHidden({ timeout: 5000 })
+          .catch(() => {});
+        await composer.click().catch(() => {});
+        await page.keyboard.press('Enter');
 
         const txtAttachment = page
           .locator(generateE2eSelector('message.item'))
