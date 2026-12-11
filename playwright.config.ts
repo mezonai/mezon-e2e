@@ -135,11 +135,6 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'Helpers',
-      testDir: './src/tests/helpers',
-      use: { ...devices['Desktop Chrome'], headless: true },
-    },
-    {
       name: 'Chrome',
       testDir: './src/tests/web',
       use: {

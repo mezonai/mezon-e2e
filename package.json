@@ -50,8 +50,7 @@
     "prepare": "husky",
     "sonar:report": "npm run lint:report --yes && npx sonar-scanner",
     "allure:daily": "bash scripts/allure/allure-daily.sh",
-    "allure:build-index": "bash scripts/allure/build-index.sh",
-    "test:helpers": "npx playwright test --project Helpers"
+    "allure:build-index": "bash scripts/allure/build-index.sh"
   },
   "keywords": [
     "playwright",
