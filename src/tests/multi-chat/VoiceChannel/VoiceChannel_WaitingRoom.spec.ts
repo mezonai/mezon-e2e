@@ -66,6 +66,21 @@ test.describe('Private voice channel - join waiting room', () => {
     const { clanFactory, ownerClan, memberClan, channelName } = await preparePrivateVoiceRoom(dual);
 
     try {
+      await pageA.evaluate(() => {
+        const w = window as unknown as {
+          __voiceChimes?: Array<{ src: string; volume: number }>;
+          __voiceChimePatched?: boolean;
+        };
+        if (w.__voiceChimePatched) return;
+        w.__voiceChimePatched = true;
+        w.__voiceChimes = [];
+        const origPlay = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+          w.__voiceChimes?.push({ src: this.src || '', volume: this.volume });
+          return origPlay.apply(this).catch(() => {});
+        };
+      });
+
       expect(await ownerClan.joinVoiceChannel(channelName)).toBe(true);
 
       const memberChannel = pageB
@@ -80,6 +95,22 @@ test.describe('Private voice channel - join waiting room', () => {
       await expect(pageB.getByText(/Waiting for admission/i)).toBeVisible({ timeout: 15000 });
       const request = pageA.getByText(/Wants to join this voice channel/i).last();
       await expect(request).toBeVisible({ timeout: 15000 });
+
+      // PR #14372: owner receives notification chime when someone asks to join the voice room
+      await expect
+        .poll(
+          async () =>
+            pageA.evaluate(() => {
+              const chimes =
+                (window as unknown as { __voiceChimes?: Array<{ src: string; volume: number }> })
+                  .__voiceChimes || [];
+              return chimes.some(
+                c => c.src.includes('noti-linux.mp3') && Math.abs(c.volume - 0.5) < 0.01
+              );
+            }),
+          { timeout: 10000 }
+        )
+        .toBe(true);
       await pageA
         .getByRole('button', { name: /^Admit$/i })
         .last()
