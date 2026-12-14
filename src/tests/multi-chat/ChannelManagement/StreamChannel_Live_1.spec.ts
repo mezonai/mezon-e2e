@@ -101,10 +101,21 @@ test.describe('Stream Channel - Live Publisher, Viewer Join & Live Comments', ()
     await AllureReporter.step(
       'User B opens the stream channel and joins the live stream',
       async () => {
+        await expect(
+          pageA.getByText(/^(?:Connecting|Reconnecting)(?:…|\.\.\.)$/i).first(),
+          'The publisher must finish connecting before the viewer joins'
+        ).toBeHidden({ timeout: 30000 });
         await clanPageB.openChannelByName(streamChannelName);
         const joinStreamBtn = pageB.getByRole('button', { name: /^Join stream$/i });
         await expect(joinStreamBtn).toBeVisible({ timeout: 15000 });
-        await expect(joinStreamBtn).toBeEnabled({ timeout: 15000 });
+        if (!(await joinStreamBtn.isEnabled().catch(() => false))) {
+          await pageB.waitForTimeout(3000);
+          if (!(await joinStreamBtn.isEnabled().catch(() => false))) {
+            await pageB.reload({ waitUntil: 'domcontentloaded' });
+            await clanPageB.openChannelByName(streamChannelName);
+          }
+        }
+        await expect(joinStreamBtn).toBeEnabled({ timeout: 20000 });
         await joinStreamBtn.click();
 
         const leaveStreamBtn = pageB

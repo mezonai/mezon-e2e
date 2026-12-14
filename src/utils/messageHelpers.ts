@@ -524,6 +524,17 @@ export class MessageTestHelpers extends MessageContentHelpers {
     await this.page.waitForTimeout(2000);
   }
 
+  async waitForAttachmentPreview(fileName: string): Promise<void> {
+    const preview = this.page
+      .getByTitle(fileName, { exact: true })
+      .locator('..')
+      .filter({ has: this.page.getByTitle('Remove Attachment', { exact: true }) });
+    await expect(
+      preview.first(),
+      `Attachment ${fileName} must be staged before sending`
+    ).toBeVisible({ timeout: 15000 });
+  }
+
   async openForwardModal(messageElement: Locator): Promise<void> {
     await messageElement.click({ button: 'right' });
     await expect(this.selector.forwardMessageButton.first()).toBeVisible({ timeout: 3000 });

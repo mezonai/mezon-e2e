@@ -88,7 +88,7 @@ test.describe('Clan Management - Realtime Event Edit Sync', () => {
         'User A edits the event and User B sees the updated event in realtime',
         async () => {
           await clanPageA.openEventManagementModal();
-          await clanPageA.openEditLastEventForm();
+          await clanPageA.openEditLastEventForm(initialTopic);
           await clanPageA.updateLocationEventLocation(updatedLocation);
           const updatedData = await clanPageA.updateDataOnEventInfoTab();
           updatedTopic = updatedData.eventTopic;

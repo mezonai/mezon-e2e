@@ -596,6 +596,25 @@ export class MessagePage extends BasePage {
     return groupName.includes(this.groupNameText);
   }
 
+  async openMessageActions(messageItem: Locator): Promise<void> {
+    await messageItem.scrollIntoViewIfNeeded().catch(() => {});
+    await messageItem.hover();
+
+    const optionButton = messageItem.locator(
+      `${generateE2eSelector('chat.hover_message_actions.button.base')}[title="Option"]`
+    );
+    const optionVisible = await optionButton
+      .waitFor({ state: 'visible', timeout: 3000 })
+      .then(() => true)
+      .catch(() => false);
+    if (optionVisible) {
+      await optionButton.click();
+      return;
+    }
+
+    await messageItem.click({ button: 'right', force: true });
+  }
+
   async pinLastMessage() {
     const lastMessage = this.selector.messages.last();
     await expect(lastMessage).toBeVisible({ timeout: 10000 });
