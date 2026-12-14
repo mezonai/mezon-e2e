@@ -353,20 +353,20 @@ export class ClanSettingsPage extends BasePage {
     await expect(stickerName).toBeVisible({ timeout: 5000 });
     const stickerItem = stickerName.locator('xpath=ancestor::div[.//button][1]');
     await stickerItem.hover();
-    await stickerItem
+    const deleteBtn = stickerItem
       .locator(this.selector.voiceSticker.item.delete)
-      .or(stickerItem.getByRole('button', { name: /x/i }))
+      .or(stickerItem.getByRole('button', { name: /^x$/i }))
       .or(stickerItem.locator('button').last())
-      .first()
-      .click();
-    const confirmPrompt = this.page.getByText('Are you sure you want to delete');
-    if (await confirmPrompt.isVisible({ timeout: 3000 }).catch(() => false)) {
-      const deleteConfirmBtn = this.page.locator(
-        generateE2eSelector('modal.confirm_modal.button.confirm')
-      );
-      await deleteConfirmBtn.click();
-      await expect(confirmPrompt).toBeHidden({ timeout: 10000 });
-    }
+      .first();
+    const confirmBtn = this.page.locator(generateE2eSelector('modal.confirm_modal.button.confirm'));
+    await expect(async () => {
+      if (!(await confirmBtn.isVisible({ timeout: 500 }).catch(() => false))) {
+        await deleteBtn.click({ force: true });
+      }
+      await expect(confirmBtn).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 8000, intervals: [500, 1000] });
+    await confirmBtn.click({ force: true });
+    await expect(confirmBtn).toBeHidden({ timeout: 10000 });
     await expect(stickerName).toBeHidden({ timeout: 10000 });
   }
 
