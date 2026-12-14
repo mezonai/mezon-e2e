@@ -146,8 +146,10 @@ test.describe('Channel Messages - Edit, Delete, Forward, and Pin', () => {
     });
 
     await AllureReporter.step('Click jump message and verify jump to right message', async () => {
-      await messageHelpers.clickJumpToPinMessageFromSystemMessage();
-      await messageHelpers.verifyMessageIsHighlighted(messageToPinText);
+      await Promise.all([
+        messageHelpers.verifyMessageIsHighlighted(messageToPinText),
+        messageHelpers.clickJumpToPinMessageFromSystemMessage(),
+      ]);
     });
 
     await AllureReporter.step('Verify that red dot is display after pinned message', async () => {
@@ -165,9 +167,10 @@ test.describe('Channel Messages - Edit, Delete, Forward, and Pin', () => {
     await AllureReporter.step(
       'Click jump from pinned list and verify jump to right message',
       async () => {
-        await messageHelpers.clickJumpToPinMessageFromPinnedMessage();
-        const jumpedMessage = await messageHelpers.getMessageByIdentity(indentityMessage);
-        await expect(jumpedMessage).toHaveClass(/!bg-\[#eab30833\]/, { timeout: 1000 });
+        await Promise.all([
+          messageHelpers.verifyMessageIsHighlighted(messageToPinText),
+          messageHelpers.clickJumpToPinMessageFromPinnedMessage(),
+        ]);
       }
     );
   });

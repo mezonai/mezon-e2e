@@ -31,7 +31,7 @@ export class FriendHelper {
       await this.cleanupMutualFriendRelationships(friendPageA, friendPageB, userNameA, userNameB);
       await friendPageA.sendFriendRequestToUser(userNameB);
       await friendPageA.verifySentRequestToast();
-      await friendPageB.acceptFirstFriendRequest();
+      await friendPageB.acceptFriendRequestFromUser(userNameA);
       await friendPageA.assertAllFriend(userNameB);
       await friendPageB.assertAllFriend(userNameA);
     }

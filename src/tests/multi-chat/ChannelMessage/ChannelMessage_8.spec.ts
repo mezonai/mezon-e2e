@@ -258,10 +258,7 @@ test.describe('Channel Messages - For You Inbox', () => {
 
       await AllureReporter.step(`User A uploads and sends ${fileName}`, async () => {
         await fileSizeHelpers.uploadFileDefault(filePath);
-        await pageA.locator('[data-e2e="mention-selected_file"]').waitFor({
-          state: 'visible',
-          timeout: 5000,
-        });
+        await messageHelperA.waitForAttachmentPreview(fileName);
         const messageInput = await messageHelperA.findMessageInput();
         await messageInput.press('Enter');
       });

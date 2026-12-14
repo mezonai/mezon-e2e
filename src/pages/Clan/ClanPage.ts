@@ -704,27 +704,14 @@ export class ClanPage extends BasePage {
     if (await overviewTab.isVisible({ timeout: 2000 }).catch(() => false)) {
       await overviewTab.click({ force: true });
     }
-    const bannerInput = this.page
-      .locator(generateE2eSelector('clan_page.settings.upload.clan_banner_input'))
-      .or(this.page.locator('input#upload_banner_background'))
-      .or(this.page.locator('input[accept*="image"][type="file"]').last())
-      .first();
-    await bannerInput.waitFor({ state: 'attached', timeout: 10000 });
+    const bannerInput = this.page.locator(
+      generateE2eSelector('clan_page.settings.upload.clan_banner_input')
+    );
     await bannerInput.setInputFiles(filePath);
-    await this.page.waitForTimeout(1000);
-
-    const saveBtn = this.page
-      .locator(generateE2eSelector('clan_page.settings.overview.button.save_changes'))
-      .or(this.selector.buttons.saveChanges)
-      .or(this.page.locator('button').filter({ hasText: /^Save( Changes)?$/i }))
-      .or(this.page.locator('[data-e2e*="save_change"], [data-e2e*="save-change"]'))
-      .first();
-    if (await saveBtn.isVisible({ timeout: 10000 }).catch(() => false)) {
-      await saveBtn.click({ force: true });
-      await expect(saveBtn)
-        .toBeHidden({ timeout: 15000 })
-        .catch(() => {});
-    }
+    const saveButton = this.page.getByRole('button', { name: /^Save Changes$/i });
+    await expect(saveButton).toBeEnabled({ timeout: 30000 });
+    await saveButton.click();
+    await expect(saveButton).toBeHidden({ timeout: 30000 });
   }
 
   async verifyClanBannerChanged(previousBannerImage: string | null): Promise<void> {
@@ -778,65 +765,18 @@ export class ClanPage extends BasePage {
       await lingeringBackdrop.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
     }
 
-    const channelLocator = this.selector.sidebar.channelItem.name
-      .filter({ hasText: channelName })
-      .or(this.selector.channel.getSidebarItem(channelName))
-      .or(
-        this.page.locator(
-          `${generateE2eSelector('clan_page.channel_list.item.name')}:has-text("${channelName}"), [data-e2e*="channel_list"]:has-text("${channelName}"), button:has-text("${channelName}"), a[href*="channels"]:has-text("${channelName}")`
-        )
-      )
-      .first();
-
-    if (!(await channelLocator.isVisible({ timeout: 2000 }).catch(() => false))) {
-      await channelLocator.scrollIntoViewIfNeeded().catch(() => {});
-    }
-    if (!(await channelLocator.isVisible({ timeout: 1000 }).catch(() => false))) {
-      await this.page
-        .evaluate(() => {
-          const scrollers = document.querySelectorAll('.thread-scroll, [class*="contain-strict"]');
-          scrollers.forEach(el => {
-            el.scrollTop = el.scrollHeight;
-          });
-        })
-        .catch(() => {});
-      await channelLocator.scrollIntoViewIfNeeded().catch(() => {});
-    }
-    const errorCancelBtn = this.page
-      .locator('button:has-text("Cancel"), button:has-text("Go to Welcome Channel")')
-      .first();
-    if (await errorCancelBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
-      await errorCancelBtn.click().catch(() => {});
-      await this.page.waitForTimeout(500);
-    }
-    await expect(channelLocator).toBeVisible({ timeout: 10000 });
-    // Click channel to activate/navigate to it, bringing it fully into view
-    await channelLocator.click({ force: true }).catch(() => {});
-    await this.page.waitForTimeout(500);
-    await channelLocator.click({ button: 'right', force: true });
-    const editChannelBtn = this.selector.sidebar.panelItem.item
-      .filter({ hasText: /Edit Channel|Chỉnh sửa kênh/i })
-      .or(
-        this.page
-          .locator('div[role="menuitem"], button, [data-e2e*="panel-item"]')
-          .filter({ hasText: /Edit Channel|Chỉnh sửa kênh/i })
-      )
-      .first();
-    if (!(await editChannelBtn.isVisible({ timeout: 2000 }).catch(() => false))) {
-      await this.selector.channel
-        .getSidebarItem(channelName)
-        .first()
-        .click({ button: 'right', force: true })
-        .catch(() => {});
-    }
-    if (await editChannelBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await editChannelBtn.click({ force: true });
-    } else {
-      const sidebarItem = this.selector.channel.getSidebarItem(channelName).first();
-      await sidebarItem.hover().catch(() => {});
-      await sidebarItem.locator('button, svg').last().click({ force: true });
-    }
-    await expect(this.selector.input.channelName.first()).toBeVisible({ timeout: 8000 });
+    const channelLink = this.page.getByRole('link', { name: channelName, exact: true });
+    await expect(channelLink).toBeVisible({ timeout: 10000 });
+    await channelLink.scrollIntoViewIfNeeded();
+    await channelLink.click();
+    await channelLink.click({ button: 'right' });
+    const editChannel = this.page.getByRole('button', { name: /^Edit Channel$/i });
+    await expect(editChannel).toBeVisible({ timeout: 5000 });
+    await editChannel.click();
+    const channelNameInput = this.page.locator(
+      generateE2eSelector('channel_setting_page.overview.input.channel_name')
+    );
+    await expect(channelNameInput).toBeVisible({ timeout: 10000 });
   }
 
   async openMemberListSetting(): Promise<void> {
@@ -1850,15 +1790,9 @@ export class ClanPage extends BasePage {
   }
 
   async getLastEventData(eventType: EventType, topicToFind?: string) {
-    let lastEvent = this.selector.createEventModal.eventManagementItem.last();
-    if (topicToFind) {
-      const match = this.selector.createEventModal.eventManagementItem
-        .filter({ hasText: topicToFind })
-        .first();
-      if (await match.isVisible({ timeout: 2000 }).catch(() => false)) {
-        lastEvent = match;
-      }
-    }
+    const lastEvent = topicToFind
+      ? this.selector.createEventModal.eventManagementItem.filter({ hasText: topicToFind }).first()
+      : this.selector.createEventModal.eventManagementItem.last();
     await lastEvent.waitFor({ state: 'visible', timeout: 5000 });
 
     const startTime = await lastEvent
@@ -1932,17 +1866,10 @@ export class ClanPage extends BasePage {
     clanStatus?: ClanStatus;
     eventType: EventType;
   }): Promise<boolean> {
-    const topicLocator = this.page
-      .locator(
-        `${generateE2eSelector('clan_page.modal.create_event.review.event_topic')}, p, [data-e2e*="event_topic"]`
-      )
+    await this.openEventManagementModal();
+    const topicLocator = this.selector.createEventModal.eventManagementItem
       .filter({ hasText: expected.eventTopic })
       .first();
-
-    if (await topicLocator.isVisible({ timeout: 5000 }).catch(() => false)) {
-      return true;
-    }
-
     await expect
       .poll(
         async () => {
@@ -2064,8 +1991,12 @@ export class ClanPage extends BasePage {
     await this.selector.eventDetailModal.modal.waitFor({ state: 'visible', timeout: 5000 });
   }
 
-  async openEditLastEventForm(): Promise<void> {
-    await this.selector.createEventModal.button.openPanel.last().click();
+  async openEditLastEventForm(eventTopic?: string): Promise<void> {
+    const eventItem = eventTopic
+      ? this.selector.createEventModal.eventManagementItem.filter({ hasText: eventTopic }).first()
+      : this.selector.createEventModal.eventManagementItem.last();
+    await expect(eventItem).toBeVisible({ timeout: 10000 });
+    await eventItem.locator(this.selector.createEventModal.button.openPanel).click();
     await expect(this.selector.createEventModal.button.editEvent.first()).toBeVisible({
       timeout: 5000,
     });
@@ -3111,13 +3042,10 @@ export class ClanPage extends BasePage {
         timeout: process.env.CI ? 30000 : 15000,
       });
       await joinButtonLocator.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
-      const connectionStatus = this.selector.screen.voiceRoom.connectionStatus
-        .or(this.page.locator('#mezonSfuRoom').getByText(/connected/i))
-        .or(this.page.locator('[class*="connected"], [data-e2e*="connected"]'))
-        .first();
-      await expect(connectionStatus)
-        .toBeVisible({ timeout: process.env.CI ? 30000 : 15000 })
-        .catch(() => {});
+      await expect(this.selector.screen.voiceRoom.connectionStatus).toContainText(
+        /(?:Voice|Video) Connected/i,
+        { timeout: 30000 }
+      );
       return true;
     } catch (error) {
       console.error(`Failed to enter voice room "${channelName}":`, error);
@@ -3171,80 +3099,21 @@ export class ClanPage extends BasePage {
   }
 
   async isJoinVoiceChannel(channelName: string): Promise<boolean> {
-    console.log(`\n🔍 Verifying voice channel join: "${channelName}"`);
-
-    const userListLocator = this.getVoiceChannelSidebarItem(channelName).locator(
-      this.selector.sidebar.channelItem.userList.item
-    );
-
-    const memberListLocator = this.selector.sidebarMemberList.memberItems;
-    const memberInVoice = memberListLocator.filter({
-      has: this.selector.secondarySideBar.member.inVoice,
-    });
-    const textChannel = this.page
-      .locator('a[href*="/channels/"]:not([href*="voice"])')
-      .or(
-        this.selector.sidebar.channelItem.item.filter({
-          has: this.selector.sidebar.channelItem.iconHashtag,
-        })
-      )
-      .or(
-        this.page.locator('button:has-text("general"), [data-e2e*="channel"]:has-text("general")')
-      )
-      .first();
-
     try {
-      const voiceStatusTimeout = process.env.CI ? 30000 : 20000;
-      const memberVisibleTimeout = process.env.CI ? 10000 : 5000;
-
-      console.log(`⏳ Waiting for user list in sidebar (${voiceStatusTimeout}ms)...`);
-      await userListLocator.waitFor({ state: 'visible', timeout: voiceStatusTimeout });
-      console.log(`✅ User list visible in voice channel`);
-
-      try {
-        if (await textChannel.isVisible({ timeout: 3000 }).catch(() => false)) {
-          await textChannel.click();
-          const sidebar = this.selector.secondarySideBar.container;
-          const membersButton = this.selector.header.button.member.nth(0);
-          if (await sidebar.isHidden({ timeout: 2000 }).catch(() => false)) {
-            console.log(`📂 Sidebar hidden, clicking members button...`);
-            await membersButton.click().catch(() => {});
-            await expect(sidebar)
-              .toBeVisible({ timeout: 5000 })
-              .catch(() => {});
-            console.log(`📂 Sidebar now visible`);
-          }
-
-          console.log(`⏳ Waiting for member to show as in-voice (${memberVisibleTimeout}ms)...`);
-          await memberInVoice.waitFor({ state: 'visible', timeout: memberVisibleTimeout });
-          console.log(`✅ Member confirmed in voice channel`);
-        }
-      } catch (e) {
-        console.warn(`Member list in-voice check skipped:`, e);
-      }
-
-      // Final connection status
-      const finalState = await this.page
-        .evaluate(() => ({
-          sockets: (window as any).__voiceConnectionState?.sockets ?? [],
-          peers: (window as any).__voiceConnectionState?.peers ?? [],
-        }))
-        .catch(() => ({ wsOpen: false, rtcConnected: false, iceConnected: false }));
-
-      console.log(`📊 Final connection state:`, finalState);
+      await expect(this.selector.screen.voiceRoom.controlBar).toBeVisible({ timeout: 20000 });
+      await expect(this.selector.screen.voiceRoom.channelName).toContainText(channelName);
+      await expect(this.selector.screen.voiceRoom.connectionStatus).toContainText(
+        /(?:Voice|Video) Connected/i,
+        { timeout: 30000 }
+      );
       return true;
-    } catch (error) {
-      const errorState = await this.page
-        .evaluate(() => ({
-          sockets: (window as any).__voiceConnectionState?.sockets ?? [],
-          peers: (window as any).__voiceConnectionState?.peers ?? [],
-        }))
-        .catch(() => ({}));
-
-      console.error(`❌ Failed to verify voice channel join "${channelName}":`, error);
-      console.error(`🔧 Debug info:`, errorState);
+    } catch {
       return false;
     }
+  }
+
+  async verifyVoiceParticipantVisible(username: string): Promise<void> {
+    await expect(this.getVoiceParticipantUsername(username)).toBeVisible({ timeout: 30000 });
   }
 
   async leaveVoiceChannel(channelName: string): Promise<boolean> {
@@ -3366,7 +3235,7 @@ export class ClanPage extends BasePage {
 
       await participantTile.waitFor({
         state: 'hidden',
-        timeout: 2000,
+        timeout: 15000,
       });
 
       return true;
@@ -3666,9 +3535,7 @@ export class ClanPage extends BasePage {
 
   async clickUpdateEventButton() {
     await this.selector.createEventModal.button.updateEvent.click();
-    await expect(this.selector.createEventModal.button.updateEvent)
-      .toBeHidden({ timeout: 5000 })
-      .catch(() => {});
+    await expect(this.selector.createEventModal.button.updateEvent).toBeHidden({ timeout: 15000 });
     await expect(this.selector.createEventModal.eventManagementItem.last()).toBeVisible({
       timeout: 10000,
     });
@@ -3781,6 +3648,11 @@ export class ClanPage extends BasePage {
   }
 
   async updateClanName(clanName: string): Promise<void> {
+    const overview = this.selector.clanSettings.buttons.sidebarItem.filter({
+      hasText: /^Overview$/,
+    });
+    await expect(overview).toBeVisible({ timeout: 10000 });
+    await overview.click();
     const clanNameInput = this.selector.clanSettings.clanName
       .or(
         this.page.locator(
@@ -4005,8 +3877,7 @@ export class ClanPage extends BasePage {
     await banBtn.hover();
 
     const option = this.page
-      .locator('[role="menuitem"], div[class*="menu"] div, li')
-      .filter({ hasText: /For\s+\d+/i })
+      .getByRole('menuitem', { name: /^For \d+ (?:Minutes?|Hours?|Days?)$/i })
       .first();
     if (!(await option.isVisible({ timeout: 2000 }).catch(() => false))) {
       await banBtn.hover({ force: true }).catch(() => {});
@@ -4039,22 +3910,11 @@ export class ClanPage extends BasePage {
     const baseLocator = isTopic
       ? this.selector.input.topicBanned
       : this.selector.input.messageBanned;
-    const bannedLocator = baseLocator.or(
-      this.page.locator(
-        '[data-e2e*="banned"], [placeholder*="banned"], div:has-text("banned from sending messages")'
-      )
-    );
     try {
-      await bannedLocator.first().waitFor({ state: 'visible', timeout: 5000 });
+      await baseLocator.first().waitFor({ state: 'visible', timeout: 10000 });
       return true;
     } catch {
-      try {
-        await this.page.reload({ waitUntil: 'domcontentloaded' });
-        await bannedLocator.first().waitFor({ state: 'visible', timeout: 8000 });
-        return true;
-      } catch {
-        return false;
-      }
+      return false;
     }
   }
 
@@ -4077,28 +3937,33 @@ export class ClanPage extends BasePage {
     const locator = isTopic
       ? this.selector.input.topicBannedTime
       : this.selector.input.messageBannedTime;
-    const raw = await locator.innerText();
-
-    const match = raw.match(/(\d+)([mhd])/i);
-    if (!match) throw new Error(`Invalid banned time format: ${raw}`);
-
-    const uiValue = Number(match[1]);
-    const uiUnitChar = match[2].toLowerCase();
-
-    let uiSeconds = 0;
-    if (uiUnitChar === 'm') uiSeconds = uiValue * 60;
-    if (uiUnitChar === 'h') uiSeconds = uiValue * 3600;
-
+    await expect(locator).toBeVisible({ timeout: 10000 });
+    const unitScale: Record<string, number> = { m: 60, h: 3600, d: 86400 };
     const normalizedUnit = unit.toLowerCase();
-    let expectedSeconds = 0;
-    if (normalizedUnit.startsWith('min')) expectedSeconds = value * 60;
-    else if (normalizedUnit.startsWith('hour') || normalizedUnit === 'h')
-      expectedSeconds = value * 3600;
-    else if (normalizedUnit.startsWith('day') || normalizedUnit === 'd')
-      expectedSeconds = value * 86400;
-
-    const diff = Math.abs(uiSeconds - expectedSeconds);
-    expect(diff).toBeLessThanOrEqual(180);
+    const expectedScale = normalizedUnit.startsWith('min')
+      ? 60
+      : normalizedUnit.startsWith('hour') || normalizedUnit === 'h'
+        ? 3600
+        : normalizedUnit.startsWith('day') || normalizedUnit === 'd'
+          ? 86400
+          : undefined;
+    if (!expectedScale) throw new Error(`Unsupported ban duration unit: ${unit}`);
+    const expectedSeconds = value * expectedScale;
+    await expect
+      .poll(
+        async () => {
+          const raw = await locator.innerText();
+          const parts = [...raw.matchAll(/(\d+)\s*([dhm])/gi)];
+          if (parts.length === 0) throw new Error(`Invalid banned time format: ${raw}`);
+          const actualSeconds = parts.reduce(
+            (total, part) => total + Number(part[1]) * unitScale[part[2].toLowerCase()],
+            0
+          );
+          return Math.abs(actualSeconds - expectedSeconds);
+        },
+        { timeout: 10000 }
+      )
+      .toBeLessThanOrEqual(180);
   }
 
   async isContextMenuVisible(isTopic: boolean = false) {
@@ -4136,12 +4001,14 @@ export class ClanPage extends BasePage {
   }
 
   async openCanvasManagementModal() {
+    if (await this.selector.modal.canvasManagement.modal.isVisible()) return;
     const canvasBtn = this.selector.header.button.canvas.locator('button').first();
     if (await canvasBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
       await canvasBtn.click();
     } else {
       await this.selector.header.button.canvas.click();
     }
+    await expect(this.selector.modal.canvasManagement.modal).toBeVisible({ timeout: 10000 });
   }
 
   async createCanvas() {
@@ -4205,6 +4072,13 @@ export class ClanPage extends BasePage {
   }
 
   async copyCanvasLink(canvasTitle: string) {
+    if (
+      !(await this.selector.modal.canvasManagement.item
+        .filter({ hasText: canvasTitle })
+        .isVisible())
+    ) {
+      await this.openCanvasManagementModal();
+    }
     const canvasItem = this.selector.modal.canvasManagement.item
       .filter({ hasText: canvasTitle })
       .last();

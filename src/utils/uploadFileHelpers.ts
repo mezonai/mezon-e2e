@@ -8,6 +8,9 @@ import { generateE2eSelector } from './generateE2eSelector';
 import zlib from 'zlib';
 
 function createValidPngBuffer(width = 320, height = 320, targetBytes = 0): Buffer {
+  if (targetBytes > 0 && targetBytes < 81) {
+    throw new Error('A valid PNG fixture requires at least 81 bytes.');
+  }
   const rows: Buffer[] = [];
   for (let y = 0; y < height; y++) {
     const r = Buffer.alloc(1 + width * 3);
@@ -28,7 +31,15 @@ function createValidPngBuffer(width = 320, height = 320, targetBytes = 0): Buffe
     const tagBuf = Buffer.from(tag, 'ascii');
     const body = Buffer.concat([tagBuf, data]);
     const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(zlib.crc32(body) >>> 0, 0);
+    // Keep fixtures compatible with Node 20, which has no zlib.crc32.
+    let checksum = 0xffffffff;
+    for (const byte of body) {
+      checksum ^= byte;
+      for (let bit = 0; bit < 8; bit++) {
+        checksum = (checksum >>> 1) ^ (checksum & 1 ? 0xedb88320 : 0);
+      }
+    }
+    crc.writeUInt32BE((checksum ^ 0xffffffff) >>> 0, 0);
     return Buffer.concat([len, body, crc]);
   };
 
@@ -41,12 +52,21 @@ function createValidPngBuffer(width = 320, height = 320, targetBytes = 0): Buffe
   ihdr[11] = 0;
   ihdr[12] = 0;
 
-  return Buffer.concat([
+  const chunks = [
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     makeChunk('IHDR', ihdr),
     makeChunk('IDAT', compressed),
-    makeChunk('IEND', Buffer.alloc(0)),
-  ]);
+  ];
+  const imageBytes = Buffer.concat(chunks).length + 12;
+  if (targetBytes > 0 && imageBytes > targetBytes - 12) {
+    return createValidPngBuffer(Math.max(1, width >> 1), Math.max(1, height >> 1), targetBytes);
+  }
+  if (targetBytes > imageBytes) {
+    // A private ancillary chunk preserves PNG validity and the exact file size.
+    chunks.push(makeChunk('npAD', Buffer.alloc(targetBytes - imageBytes - 12)));
+  }
+  chunks.push(makeChunk('IEND', Buffer.alloc(0)));
+  return Buffer.concat(chunks);
 }
 
 const writeFile = promisify(fs.writeFile);
@@ -83,13 +103,13 @@ type UploadConfig = {
 
 const UPLOAD_CONFIGS: Record<UploadType, UploadConfig> = {
   [UploadType.USER_PROFILE_AVATAR]: {
-    selector: '#preview_img',
+    selector: 'label:has-text("Change Avatar") input[type="file"]',
   },
   [UploadType.STICKER]: {
-    selector: `div[class*="fixed"] input[type="file"], div[role="dialog"] input[type="file"], ${generateE2eSelector('clan_page.settings.upload.emoji_input')} input[type="file"], ${generateE2eSelector('clan_page.settings.upload.emoji_input')}`,
+    selector: generateE2eSelector('clan_page.settings.upload.emoji_input'),
   },
   [UploadType.VOICE_STICKER]: {
-    selector: `div[class*="fixed"] input[type="file"], div[role="dialog"] input[type="file"], ${generateE2eSelector('clan_page.settings.upload.voice_sticker_input')} input[type="file"], ${generateE2eSelector('clan_page.settings.upload.voice_sticker_input')}`,
+    selector: generateE2eSelector('clan_page.settings.upload.voice_sticker_input'),
     errorSelector: generateE2eSelector('clan_page.settings.upload.voice_sticker_input.error'),
   },
   [UploadType.CLAN_WEBHOOK_AVATAR]: {
@@ -190,6 +210,36 @@ export class FileSizeTestHelpers {
     if (ext.toLowerCase() === 'png') {
       const out = createValidPngBuffer(320, 320, targetBytes);
       await writeFile(filePath, out);
+      return filePath;
+    }
+
+    if (['jpg', 'jpeg'].includes(ext.toLowerCase())) {
+      const encoded = await this.page.evaluate(
+        ({ name, bytes }) => {
+          const seed = Array.from(name).reduce(
+            (hash, char) => (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0,
+            17
+          );
+          const canvas = document.createElement('canvas');
+          for (let side = 256; side >= 1; side = Math.floor(side / 2)) {
+            canvas.width = side;
+            canvas.height = side;
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('Cannot create the JPEG fixture canvas.');
+            context.fillStyle = `rgb(${seed & 255}, ${(seed >>> 8) & 255}, ${(seed >>> 16) & 255})`;
+            context.fillRect(0, 0, side, side);
+            context.fillStyle = `rgb(${(seed >>> 4) & 255}, ${(seed >>> 12) & 255}, ${(seed >>> 20) & 255})`;
+            context.fillRect(side / 4, side / 4, side / 2, side / 2);
+            const base64 = canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
+            if (atob(base64).length <= bytes) return base64;
+          }
+          throw new Error('Requested JPEG fixture is too small for a valid image.');
+        },
+        { name: fileName, bytes: targetBytes }
+      );
+      const image = Buffer.from(encoded, 'base64');
+      // JPEG decoders ignore padding after EOI; never truncate compressed image data.
+      await writeFile(filePath, Buffer.concat([image, Buffer.alloc(targetBytes - image.length)]));
       return filePath;
     }
 
@@ -326,6 +376,15 @@ export class FileSizeTestHelpers {
       .first()
       .waitFor({ state: 'detached', timeout: 10000 })
       .catch(() => {});
+
+    const avatarLabel = this.page
+      .locator('label')
+      .filter({ hasText: /^\s*(?:Change Avatar|Đổi ảnh đại diện)\s*$/i })
+      .filter({ visible: true });
+    if (await avatarLabel.count()) {
+      await avatarLabel.first().locator('input[type="file"]').setInputFiles(filePath);
+      return;
+    }
 
     // If a modal or settings container is currently visible, look for file inputs inside it first!
     const modalContainers = this.page.locator(
