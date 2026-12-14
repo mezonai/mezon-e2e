@@ -93,8 +93,9 @@ export class SendTokenModal extends BasePage {
     if (!(await this.selector.shortProfile.transactionHistoryRow.isVisible().catch(() => false))) {
       await this.openShortProfileFromFooter();
     }
-    await expect(this.selector.shortProfile.transactionHistoryRow).toBeVisible({ timeout: 5000 });
-    await this.selector.shortProfile.transactionHistoryRow.click({ force: true });
+    const historyRow = this.selector.shortProfile.transactionHistoryRow.first();
+    await expect(historyRow).toBeVisible({ timeout: 5000 });
+    await historyRow.click({ force: true });
   }
 
   async searchAndSelectUser(username: string): Promise<void> {

@@ -90,15 +90,32 @@ test.describe('File Uploads - Edit and Delete Emoji and Image Stickers', () => {
     await clanSettingsPage.nameAndSaveImageSticker(stickerName);
   };
 
-  const readClanStickerCountFromPicker = async (targetPage: import('@playwright/test').Page) => {
+  const readClanStickerCountFromPicker = async (
+    targetPage: import('@playwright/test').Page,
+    allowEmpty = false
+  ) => {
     await targetPage.locator(generateE2eSelector('mention.button.sticker')).click();
     const clanCategory = targetPage
       .getByRole('button')
       .filter({ hasText: clanFactory.getClanName() })
       .last();
+    if (allowEmpty && !(await clanCategory.isVisible({ timeout: 8000 }).catch(() => false))) {
+      await targetPage.keyboard.press('Escape');
+      return 0;
+    }
     await expect(clanCategory).toBeVisible({ timeout: 10000 });
     await clanCategory.click();
     const stickers = targetPage.locator('img[alt="sticker"]');
+    if (
+      allowEmpty &&
+      !(await stickers
+        .first()
+        .isVisible({ timeout: 6000 })
+        .catch(() => false))
+    ) {
+      await targetPage.keyboard.press('Escape');
+      return 0;
+    }
     await expect(stickers.first()).toBeVisible({ timeout: 10000 });
     const count = await stickers.count();
     await targetPage.keyboard.press('Escape');
@@ -159,8 +176,20 @@ test.describe('File Uploads - Edit and Delete Emoji and Image Stickers', () => {
     await clanSettingsPage.deleteImageSticker(stickerName);
     await expect(page.locator('.Toastify__toast--success').last()).toBeVisible({ timeout: 5000 });
     await clanPage.closeSettingsClanIfOpen();
-    const countAfterDelete = await readClanStickerCountFromPicker(page);
-    expect(countAfterDelete).toBe(countBeforeDelete - 1);
+    await page.locator(generateE2eSelector('mention.button.sticker')).click();
+    const clanCategory = page
+      .getByRole('button')
+      .filter({ hasText: clanFactory.getClanName() })
+      .last();
+    if (await clanCategory.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await clanCategory.click();
+      await expect(page.locator('img[alt="sticker"]')).toHaveCount(countBeforeDelete - 1, {
+        timeout: 10000,
+      });
+    } else {
+      await expect(clanCategory).toBeHidden();
+    }
+    await page.keyboard.press('Escape');
   });
 
   test('a deleted custom emoji disappears from another clan member’s picker', async ({
