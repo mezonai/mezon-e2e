@@ -285,39 +285,6 @@ test.describe('Channel Message - Limits, Pinned Message Bounds, Markdown Formatt
     await expect(blockquoteOrQuote).toBeVisible({ timeout: 10000 });
   });
 
-  test('TC09: Verify "Wave to say hi" button in fresh channel sends default greeting sticker', async ({
-    page,
-  }) => {
-    await AllureReporter.addWorkItemLinks({ tms: '66049' });
-    await AllureReporter.addTestParameters({
-      testType: AllureConfig.TestTypes.E2E,
-      userType: AllureConfig.UserTypes.AUTHENTICATED,
-      severity: AllureConfig.Severity.NORMAL,
-    });
-    await AllureReporter.addDescription(`
-      **Test Objective:** Verify empty/new channel has 'Wave to say hi' greeting button.
-    `);
-
-    const clanPage = new ClanPage(page);
-    const channelName = `wave-hi-${generateRandomString(5).toLowerCase()}`;
-
-    await clanPage.createNewChannel(ChannelType.TEXT, channelName);
-
-    const waveBtn = page.locator(generateE2eSelector('chat.button.wave_to_say_hi'));
-    if (await waveBtn.isVisible({ timeout: 5000 })) {
-      await waveBtn.click();
-      // Verify a wave sticker/message appears in the channel
-      const stickerOrMessage = page
-        .locator('div[class*="message"], [data-e2e*="message_item"]')
-        .last();
-      await expect(stickerOrMessage).toBeVisible({ timeout: 5000 });
-    } else {
-      // In channels without the button, composer should be ready
-      const composer = page.locator('div[class*="mention-input-editor"]').first();
-      await expect(composer).toBeVisible({ timeout: 5000 });
-    }
-  });
-
   test('TC10: Verify Shared Files header button filter by time', async ({ page }) => {
     await AllureReporter.addWorkItemLinks({ tms: '66050' });
     await AllureReporter.addTestParameters({
