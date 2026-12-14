@@ -132,13 +132,7 @@ export default class MessageSelector {
   footerAvatar = this.page.locator(
     `${generateE2eSelector('footer_profile.avatar')} ${AVATAR_IMAGE_SELECTOR}`
   );
-  pinnedMessages = this.page
-    .locator(generateE2eSelector('common.pin_message'))
-    .or(
-      this.page.locator(
-        '[data-e2e*="pin_message"], [data-e2e*="pinned_message"], div[class*="pinMessage"]'
-      )
-    );
+  pinnedMessages = this.page.locator(generateE2eSelector('common.pin_message'));
   readonly topicPinBanner = {
     container: this.page.locator(
       generateE2eSelector('chat.channel_message.topic_pin_banner.container')

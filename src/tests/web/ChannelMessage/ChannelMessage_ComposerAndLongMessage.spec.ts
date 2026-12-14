@@ -114,6 +114,51 @@ test.describe('Channel Messages - Extended Markdown, Rich Paste, Long Message Sp
     });
   });
 
+  test('TC02b: Preserve nested lists, quote, and named link when pasting rich HTML', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['composer', 'rich-paste', 'nested-list', 'quote'] });
+    const clanPage = new ClanPage(page);
+    await clanPage.closeAllModals();
+
+    const composer = page.locator(generateE2eSelector('mention.input')).first();
+    await expect(composer).toBeVisible({ timeout: 10000 });
+    await composer.click();
+    const marker = `RichStructure_${Date.now().toString(36)}`;
+    await composer.evaluate((element, token) => {
+      const transfer = new DataTransfer();
+      transfer.setData(
+        'text/html',
+        `<blockquote><p>Quoted_${token}</p></blockquote><ul><li>Parent_${token}<ul><li>Child_${token}</li></ul></li></ul><p><a href="https://example.com/${token}">NamedLink_${token}</a></p>`
+      );
+      transfer.setData(
+        'text/plain',
+        `Quoted_${token} Parent_${token} Child_${token} NamedLink_${token}`
+      );
+      element.dispatchEvent(
+        new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: transfer })
+      );
+    }, marker);
+
+    await expect(composer.locator('blockquote')).toContainText(`Quoted_${marker}`);
+    await expect(composer.locator('ul li ul li')).toContainText(`Child_${marker}`);
+    await expect(composer.locator(`a[href="https://example.com/${marker}"]`)).toHaveText(
+      `NamedLink_${marker}`
+    );
+
+    await page.keyboard.press('Enter');
+    const message = page
+      .locator(generateE2eSelector('message.item'))
+      .filter({ hasText: `Quoted_${marker}` })
+      .last();
+    await expect(message).toBeVisible({ timeout: 10000 });
+    await expect(message.locator('blockquote')).toContainText(`Quoted_${marker}`);
+    await expect(message.locator('ul li ul li')).toContainText(`Child_${marker}`);
+    await expect(message.locator(`a[href="https://example.com/${marker}"]`)).toHaveText(
+      `NamedLink_${marker}`
+    );
+  });
+
   test('TC03: Verify long message auto-splits within 3x limit and oversized message triggers .txt modal (MSG-03)', async ({
     page,
   }) => {
@@ -169,6 +214,11 @@ test.describe('Channel Messages - Extended Markdown, Rich Paste, Long Message Sp
         await page.keyboard.press('Enter');
         await expect(convertBtn).toBeVisible({ timeout: 8000 });
         await convertBtn.click();
+        await expect(convertBtn)
+          .toBeHidden({ timeout: 5000 })
+          .catch(() => {});
+        await composer.click().catch(() => {});
+        await page.keyboard.press('Enter');
 
         const txtAttachment = page
           .locator(generateE2eSelector('message.item'))
@@ -215,5 +265,48 @@ test.describe('Channel Messages - Extended Markdown, Rich Paste, Long Message Sp
       await expect(pollModalTitle).toBeHidden({ timeout: 5000 });
       expect(await composer.innerText()).toContain(draft);
     }
+  });
+
+  test('TC02c: Preserve formatting when pasting Google Docs / Word HTML and nested inline markdown', async ({
+    page,
+  }) => {
+    const composer = page.locator(generateE2eSelector('mention.input')).first();
+    await expect(composer).toBeVisible({ timeout: 10000 });
+    await composer.click();
+
+    const marker = Date.now().toString(36);
+    await composer.evaluate((el, token) => {
+      const dt = new DataTransfer();
+      dt.setData(
+        'text/html',
+        `<b style="font-weight:normal;" id="docs-internal-guid-${token}"><p dir="ltr"><span style="font-weight:700;">DocBold_${token}</span> <span style="font-style:italic;">DocItalic_${token}</span></p></b>`
+      );
+      dt.setData('text/plain', `DocBold_${token} DocItalic_${token}`);
+      el.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })
+      );
+    }, marker);
+
+    await expect(composer).toContainText(`DocBold_${marker}`);
+    await page.keyboard.press('Enter');
+
+    const pastedMsg = page
+      .locator(generateE2eSelector('message.item'))
+      .filter({ hasText: `DocBold_${marker}` })
+      .last();
+    await expect(pastedMsg).toBeVisible({ timeout: 10000 });
+    await expect(pastedMsg.locator('strong, b')).toContainText(`DocBold_${marker}`);
+
+    const nestedMsg = `Nested_${marker} ~~**StrikeBold_${marker}**~~ _**ItalicBold_${marker}**_`;
+    await composer.fill(nestedMsg);
+    await page.keyboard.press('Enter');
+
+    const sentNested = page
+      .locator(generateE2eSelector('message.item'))
+      .filter({ hasText: `Nested_${marker}` })
+      .last();
+    await expect(sentNested).toBeVisible({ timeout: 10000 });
+    await expect(sentNested).toContainText(`StrikeBold_${marker}`);
+    await expect(sentNested).toContainText(`ItalicBold_${marker}`);
   });
 });

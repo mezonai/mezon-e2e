@@ -77,7 +77,12 @@ test.describe('Clan Management - Voice Access Setting & Permission Gating', () =
 
           await switchBtn.click();
           await expect(switchBtn).toHaveAttribute('aria-checked', targetState, { timeout: 5000 });
-          await pageA.waitForTimeout(1500);
+          const saveBtn = clanPageA.selector.buttons.saveChanges.first();
+          if (await saveBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+            await saveBtn.click();
+            await expect(saveBtn).toBeHidden({ timeout: 8000 });
+          }
+          await pageA.waitForTimeout(1000);
 
           await clanPageA.closeSettingsClan();
           await expect(switchBtn).toBeHidden({ timeout: 5000 });

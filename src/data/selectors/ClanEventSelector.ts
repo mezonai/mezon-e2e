@@ -163,18 +163,9 @@ export default class ClanEventSelector {
       .or(
         this.page.locator('[data-e2e*="review.location_name"], [data-e2e*="review-location_name"]')
       ),
-    eventManagementItem: this.page
-      .locator(generateE2eSelector('clan_page.modal.create_event.event_management.item'))
-      .or(
-        this.page.locator(
-          '[data-e2e*="event_management"], [data-e2e*="event-item"], div[class*="event-card"], div[class*="eventItem"]'
-        )
-      )
-      .or(
-        this.page
-          .locator('div')
-          .filter({ has: this.page.getByRole('button', { name: /interested|share/i }) })
-      ),
+    eventManagementItem: this.page.locator(
+      generateE2eSelector('clan_page.modal.create_event.event_management.item')
+    ),
     numberOfEvent: this.page.locator(
       generateE2eSelector('clan_page.modal.create_event.event_management.number_of_event')
     ),

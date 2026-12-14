@@ -75,7 +75,10 @@ test.describe('Clan Management - Join Requests Approval Flow', () => {
           await expect(requestRadio).toBeVisible({ timeout: 5000 });
           await requestRadio.click({ force: true });
           await expect(requestRadio).toBeChecked({ timeout: 5000 });
-          await pageA.waitForTimeout(1500);
+          const saveChanges = pageA.getByRole('button', { name: /^Save Changes$/i });
+          await expect(saveChanges).toBeEnabled({ timeout: 5000 });
+          await saveChanges.click();
+          await expect(saveChanges).toBeHidden({ timeout: 15000 });
 
           await clanPageA.closeSettingsClan();
         }

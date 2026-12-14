@@ -87,9 +87,7 @@ test.describe('Voice Channel - Raise Hand, View Mode & In-Call Chat Drawer', () 
       await expect(pageB.getByText(/Voice Connected|Video Connected/i).first()).toBeVisible({
         timeout: 15000,
       });
-      await expect(pageA.locator('main').getByText(userNameB).first()).toBeVisible({
-        timeout: 15000,
-      });
+      await clanPageA.verifyVoiceParticipantVisible(userNameB);
     });
 
     await AllureReporter.step('User A raises and lowers hand', async () => {

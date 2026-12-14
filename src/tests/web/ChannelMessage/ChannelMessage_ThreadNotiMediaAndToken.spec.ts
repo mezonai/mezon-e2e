@@ -131,29 +131,33 @@ test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Medi
 
   test('TC03: Verify MediaImageModal fits cleanly inside Desktop viewport (PR #14282)', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await AllureReporter.addLabels({ tag: ['media-modal', 'desktop', 'responsive'] });
 
     await page.setViewportSize({ width: 1280, height: 720 });
     const messageHelper = new MessageTestHelpers(page);
+    const fs = await import('fs');
+    const imgPath = testInfo.outputPath('desktop-sample.png');
+    fs.writeFileSync(imgPath, SAMPLE_PNG_BUFFER);
 
     const fileInput = page.locator('#preview_img, input[type="file"]').first();
-    await fileInput.setInputFiles({
-      name: 'desktop-sample.png',
-      mimeType: 'image/png',
-      buffer: SAMPLE_PNG_BUFFER,
-    });
+    await fileInput.setInputFiles(imgPath);
+    await page.waitForTimeout(1500);
     const caption = `desktop-img-${Date.now()}`;
-    const input = await messageHelper.findMessageInput();
-    await input.click();
-    await input.fill(caption);
-    await page.keyboard.press('Enter');
+    await messageHelper.sendTextMessage(caption);
 
     const msgItem = page.locator('[data-e2e="message-item"]').filter({ hasText: caption }).last();
     await expect(msgItem).toBeVisible({ timeout: 15000 });
-    const modalOverlay = page.locator('div.fixed.z-50.inset-0, div.fixed.z-40.inset-0').first();
+    const modalOverlay = page
+      .locator(
+        'div.fixed.top-0.left-0[class*="z-50"], div.fixed.inset-0[class*="z-"], [role="dialog"]'
+      )
+      .filter({ has: page.locator('img') })
+      .last();
     await expect(async () => {
-      const msgImg = msgItem.locator('img:not([data-e2e="avatar-image"])').last();
+      const msgImg = msgItem
+        .locator('img:not([data-e2e="avatar-image"]):not([alt="emoji"])')
+        .first();
       await expect(msgImg).toBeVisible({ timeout: 3000 });
       await msgImg.click({ force: true });
       await expect(modalOverlay).toBeVisible({ timeout: 3000 });
@@ -170,29 +174,33 @@ test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Medi
 
   test('TC04: Verify MediaImageModal fits cleanly inside Mobile viewport without horizontal overflow (PR #14282)', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await AllureReporter.addLabels({ tag: ['media-modal', 'mobile', 'responsive'] });
 
     await page.setViewportSize({ width: 390, height: 844 });
     const messageHelper = new MessageTestHelpers(page);
+    const fs = await import('fs');
+    const imgPath = testInfo.outputPath('mobile-sample.png');
+    fs.writeFileSync(imgPath, SAMPLE_PNG_BUFFER);
 
     const fileInput = page.locator('#preview_img, input[type="file"]').first();
-    await fileInput.setInputFiles({
-      name: 'mobile-sample.png',
-      mimeType: 'image/png',
-      buffer: SAMPLE_PNG_BUFFER,
-    });
+    await fileInput.setInputFiles(imgPath);
+    await page.waitForTimeout(1500);
     const caption = `mobile-img-${Date.now()}`;
-    const input = await messageHelper.findMessageInput();
-    await input.click();
-    await input.fill(caption);
-    await page.keyboard.press('Enter');
+    await messageHelper.sendTextMessage(caption);
 
     const msgItem = page.locator('[data-e2e="message-item"]').filter({ hasText: caption }).last();
     await expect(msgItem).toBeVisible({ timeout: 15000 });
-    const modalOverlay = page.locator('div.fixed.z-50.inset-0, div.fixed.z-40.inset-0').first();
+    const modalOverlay = page
+      .locator(
+        'div.fixed.top-0.left-0[class*="z-50"], div.fixed.inset-0[class*="z-"], [role="dialog"]'
+      )
+      .filter({ has: page.locator('img') })
+      .last();
     await expect(async () => {
-      const msgImg = msgItem.locator('img:not([data-e2e="avatar-image"])').last();
+      const msgImg = msgItem
+        .locator('img:not([data-e2e="avatar-image"]):not([alt="emoji"])')
+        .first();
       await expect(msgImg).toBeVisible({ timeout: 3000 });
       await msgImg.click({ force: true });
       await expect(modalOverlay).toBeVisible({ timeout: 3000 });

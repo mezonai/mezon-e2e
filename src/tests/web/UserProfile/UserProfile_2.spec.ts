@@ -90,7 +90,8 @@ test.describe('User Profile - Avatar Visibility Across Direct Message Views', ()
       profileId,
     });
 
-    await profilePage.navigate(ROUTES.DIRECT_FRIENDS);
+    await fileSizeHelpers.cleanupFiles();
+    await context.close();
   });
 
   test.afterEach(async ({ page }) => {
@@ -137,6 +138,8 @@ test.describe('User Profile - Avatar Visibility Across Direct Message Views', ()
           userNameA,
           userNameB
         );
+        await new FriendPage(pageB).createDM(userNameA);
+        await new MessageTestHelpers(pageB).sendTextMessage(messageText);
       } finally {
         await Promise.allSettled([ctxA.close(), ctxB.close()]);
       }
@@ -165,9 +168,9 @@ test.describe('User Profile - Avatar Visibility Across Direct Message Views', ()
       const messagePage = new MessagePage(page);
       await profilePage.navigate(ROUTES.DIRECT_FRIENDS);
       await messagePage.createDMWithFriendName(profileName || '');
-      const messageItemWithProfileName = await messagePage.getMessageWithProfileName(
-        profileName || ''
-      );
+      const messageItemWithProfileName = new MessageTestHelpers(page)
+        .getMessageItemLocator(messageText)
+        .last();
       const displayName = messageItemWithProfileName.locator(
         generateE2eSelector('base_profile.display_name')
       );
@@ -252,11 +255,16 @@ test.describe('User Profile - Avatar Visibility Across Direct Message Views', ()
       const messagePage = new MessagePage(page);
       await profilePage.navigate(ROUTES.DIRECT_FRIENDS);
       await messagePage.createDMWithFriendName(profileName || '');
-      const messageItemWithProfileName = await messagePage.getMessageWithProfileName(
-        profileName || ''
-      );
+      const messageItemWithProfileName = new MessageTestHelpers(page)
+        .getMessageItemLocator(messageText)
+        .last();
       await messagePage.pinSpecificMessage(messageItemWithProfileName);
-      const accountAvatar = messageItemWithProfileName.locator(generateE2eSelector('avatar.image'));
+      const messageHelper = new MessageTestHelpers(page);
+      await messageHelper.openPinnedMessagesModal();
+      const pinnedMessage = page
+        .locator(generateE2eSelector('common.pin_message'))
+        .filter({ hasText: messageText });
+      const accountAvatar = pinnedMessage.locator(generateE2eSelector('avatar.image'));
       await expect(accountAvatar).toBeVisible({ timeout: 5000 });
       const accountSrc = await accountAvatar.getAttribute('src');
       const accountHash = await getImageHash(accountSrc || '');

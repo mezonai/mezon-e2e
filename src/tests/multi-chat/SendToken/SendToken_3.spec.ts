@@ -89,6 +89,44 @@ test.describe('Send Token - Give A Coffee On Channel Message', () => {
   }
 
   test.beforeEach(async ({ dual }) => {
+    await Promise.all(
+      Object.values(dual.pages).map(page =>
+        page.addInitScript(() => {
+          const windowWithEvents = window as Window & {
+            __e2eNotificationEvents?: Array<{ title: string; body?: string }>;
+          };
+          windowWithEvents.__e2eNotificationEvents = [];
+          class StubNotification {
+            static permission = 'granted';
+            static async requestPermission() {
+              return 'granted';
+            }
+            constructor(title: string, options?: NotificationOptions) {
+              windowWithEvents.__e2eNotificationEvents?.push({ title, body: options?.body });
+            }
+            close() {}
+          }
+          Object.defineProperty(window, 'Notification', {
+            configurable: true,
+            writable: true,
+            value: StubNotification as unknown as typeof Notification,
+          });
+          Object.defineProperty(navigator, 'serviceWorker', {
+            configurable: true,
+            value: {
+              getRegistration: async () => undefined,
+              register: async () => {
+                throw new Error('Use the Notification constructor fallback in this test');
+              },
+            } as unknown as ServiceWorkerContainer,
+          });
+          Object.defineProperty(document, 'visibilityState', {
+            configurable: true,
+            get: () => 'hidden',
+          });
+        })
+      )
+    );
     await setupDualUsersSequentially(dual, accountA, accountB, directFriendsUrl);
   });
 
@@ -182,6 +220,12 @@ test.describe('Send Token - Give A Coffee On Channel Message', () => {
     const coffeeInfo = await AllureReporter.step(CHOOSE_GIVER_STEP_NAME, async () => {
       const info = await chooseGiverByBalance(pageA, pageB);
       expect(info.giverBalance).toBeGreaterThanOrEqual(COFFEE_AMOUNT);
+      const notificationEventsBefore = await info.receiverPage.evaluate(() => {
+        const windowWithEvents = window as Window & {
+          __e2eNotificationEvents?: Array<{ title: string; body?: string }>;
+        };
+        return windowWithEvents.__e2eNotificationEvents?.length ?? 0;
+      });
 
       const giverHelper = info.giverPage === pageA ? helperA : helperB;
       const targetMessageText = info.giverName === userNameA ? messageFromB : messageFromA;
@@ -194,7 +238,7 @@ test.describe('Send Token - Give A Coffee On Channel Message', () => {
         }
       );
 
-      return { ...info, targetMessageText };
+      return { ...info, targetMessageText, notificationEventsBefore };
     });
 
     await AllureReporter.step('Verify reaction icon appears on the message', async () => {
@@ -211,6 +255,25 @@ test.describe('Send Token - Give A Coffee On Channel Message', () => {
         .last();
       await receiverHelper.verifyCoffeeReactionOnMessage(targetOnReceiverPage);
     });
+
+    await AllureReporter.step(
+      'Verify coffee event triggers browser notification for receiver',
+      async () => {
+        await expect
+          .poll(
+            () =>
+              coffeeInfo.receiverPage.evaluate(eventsBefore => {
+                const windowWithEvents = window as Window & {
+                  __e2eNotificationEvents?: Array<{ title: string; body?: string }>;
+                };
+                const events = windowWithEvents.__e2eNotificationEvents ?? [];
+                return events.slice(eventsBefore).some(event => /from\s+/i.test(event.body ?? ''));
+              }, coffeeInfo.notificationEventsBefore),
+            { timeout: 15000 }
+          )
+          .toBe(true);
+      }
+    );
 
     await AllureReporter.step(
       `${coffeeInfo.giverName} opens DM with ${coffeeInfo.receiverName}`,

@@ -106,7 +106,7 @@ export class MessageTopicHelpers extends MessageContactHelpers {
       );
     await expect(viewTopicButton.first()).toBeVisible({ timeout: 5000 });
     await viewTopicButton.first().click();
-    await this.page.waitForTimeout(1000);
+    await expect(this.selector.topicBox).toBeVisible({ timeout: 10000 });
   }
 
   async closeTopicBox() {
