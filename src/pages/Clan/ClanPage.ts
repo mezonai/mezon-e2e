@@ -3714,21 +3714,56 @@ export class ClanPage extends BasePage {
     }
     const settingsPage = this.selector.clanSettings.settings_page;
     const closeBtn = this.selector.buttons.closeSettingClan
-      .or(this.page.locator('[data-e2e*="exit_setting"], button:has-text("ESC")'))
+      .or(
+        this.page.locator(
+          '[data-e2e="clan_page-settings-button-exit"], [data-e2e*="exit_setting"], button:has-text("ESC")'
+        )
+      )
       .or(settingsPage.locator('div:has(> :text-is("ESC"))').last())
       .first();
     if (await closeBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
       await closeBtn.click({ force: true }).catch(() => {});
       await settingsPage.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
     }
-    if (await settingsPage.isVisible({ timeout: 500 }).catch(() => false)) {
+    const settingsVisible = async () =>
+      (await settingsPage.isVisible({ timeout: 300 }).catch(() => false)) ||
+      (await settingsPage
+        .locator('main')
+        .first()
+        .isVisible({ timeout: 300 })
+        .catch(() => false)) ||
+      (await this.page
+        .getByRole('button', { name: /Close settings/i })
+        .first()
+        .isVisible({ timeout: 300 })
+        .catch(() => false));
+
+    if (await settingsVisible()) {
+      const visibleExitBtn = this.page
+        .getByRole('button', { name: /Close settings/i })
+        .or(
+          this.page.locator(
+            '[data-e2e="user_setting-account-exit_setting"]:visible, [data-e2e="clan_page-settings-button-exit"]:visible'
+          )
+        )
+        .first();
+      if (await visibleExitBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
+        await visibleExitBtn.click({ force: true }).catch(() => {});
+        await settingsPage.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+      }
+    }
+    if (await settingsVisible()) {
       const escParent = settingsPage.locator('div:has(> :text-is("ESC"))').last();
       await escParent.click({ force: true }).catch(() => {});
       await settingsPage.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
     }
-    if (await settingsPage.isVisible({ timeout: 500 }).catch(() => false)) {
+    if (await settingsVisible()) {
       await this.page.keyboard.press('Escape').catch(() => {});
       await settingsPage.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+    }
+    if (await settingsVisible()) {
+      await this.page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+      await settingsPage.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
     }
   }
 
@@ -3737,8 +3772,14 @@ export class ClanPage extends BasePage {
     const settingsSidebarItem = this.page
       .locator('[data-e2e="clan_page-settings-sidebar-item"]')
       .first();
-    const closeBtn = this.selector.buttons.closeSettingClan
-      .or(this.page.locator('[data-e2e*="exit_setting"], button:has-text("ESC")'))
+    const closeBtn = this.page
+      .getByRole('button', { name: /Close settings/i })
+      .or(this.selector.buttons.closeSettingClan)
+      .or(
+        this.page.locator(
+          '[data-e2e="clan_page-settings-button-exit"], [data-e2e*="exit_setting"], button:has-text("ESC")'
+        )
+      )
       .first();
     if (
       (await settingsPage.isVisible({ timeout: 500 }).catch(() => false)) ||
