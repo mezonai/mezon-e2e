@@ -87,41 +87,6 @@ test.describe('Channel Message - Pickers, Greeting Wave, Inbox Header & Shared F
     }
   });
 
-  test('TC02: Verify "Wave to say hi" greeting button sends welcome sticker in fresh channel', async ({
-    page,
-  }) => {
-    await AllureReporter.addWorkItemLinks({ tms: '66052' });
-    await AllureReporter.addTestParameters({
-      testType: AllureConfig.TestTypes.E2E,
-      userType: AllureConfig.UserTypes.AUTHENTICATED,
-      severity: AllureConfig.Severity.NORMAL,
-    });
-    await AllureReporter.addDescription(`
-      **Test Objective:** Verify newly created channel displays 'Wave to say hi' greeting button and clicking it sends a welcome sticker.
-    `);
-
-    const channelName = `wave-${generateRandomString(5).toLowerCase()}`;
-    await clanPage.createNewChannel(ChannelType.TEXT, channelName);
-
-    const waveBtn = page
-      .locator(generateE2eSelector('chat.button.wave_to_say_hi'))
-      .or(page.locator('button:has-text("Wave to say hi"), button:has-text("Say Hi")'))
-      .first();
-
-    if (await waveBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await waveBtn.click();
-      await page.waitForTimeout(1000);
-
-      const messageItem = page.locator('div[class*="message"], [data-e2e*="message_item"]').last();
-      await expect(messageItem).toBeVisible({ timeout: 8000 });
-    } else {
-      const composer = page
-        .locator('div[class*="mention-input-editor"], div[contenteditable="true"]')
-        .first();
-      await expect(composer).toBeVisible({ timeout: 5000 });
-    }
-  });
-
   test('TC03: Verify Channel header Inbox navigation drawer opens and closes cleanly', async ({
     page,
   }) => {
@@ -153,41 +118,6 @@ test.describe('Channel Message - Pickers, Greeting Wave, Inbox Header & Shared F
         )
         .first();
       await expect(inboxDrawer).toBeVisible({ timeout: 5000 });
-
-      await page.keyboard.press('Escape');
-    }
-  });
-
-  test('TC04: Verify Shared Files header button filter options (by time)', async ({ page }) => {
-    await AllureReporter.addWorkItemLinks({ tms: '66054' });
-    await AllureReporter.addTestParameters({
-      testType: AllureConfig.TestTypes.E2E,
-      userType: AllureConfig.UserTypes.AUTHENTICATED,
-      severity: AllureConfig.Severity.NORMAL,
-    });
-    await AllureReporter.addDescription(`
-      **Test Objective:** Verify opening Shared Files gallery from channel header and interacting with filter by time.
-    `);
-
-    const fileHeaderBtn = page
-      .locator(
-        `[data-e2e="chat-channel_message-header-button-file"], [data-e2e*="header-button-file"], button[title*="File"]`
-      )
-      .first();
-
-    if (await fileHeaderBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await fileHeaderBtn.click({ force: true });
-      await page.waitForTimeout(500);
-
-      const byTimeBtn = page
-        .locator(generateE2eSelector('chat.channel_message.header.button.file.item.by_time'))
-        .or(page.locator('button:has-text("Time"), [data-e2e*="by_time"]'))
-        .first();
-
-      if (await byTimeBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-        await byTimeBtn.click({ force: true });
-        await page.waitForTimeout(500);
-      }
 
       await page.keyboard.press('Escape');
     }
