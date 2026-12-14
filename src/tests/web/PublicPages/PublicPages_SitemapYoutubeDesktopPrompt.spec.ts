@@ -82,6 +82,22 @@ test.describe('Public feature routes - sitemap, YouTube embed and desktop app pr
     await expect(page.getByTitle('YouTube video player')).toHaveCount(0);
   });
 
+  test('YouTube embed rejects video IDs that are not 11 characters (PR #14363)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['youtube', 'embed', 'validation', 'pr-14363'] });
+
+    for (const badUrl of ['/embed/youtube?v=short123', '/embed/youtube?v=tooLongVideoId123']) {
+      await page.goto(new URL(badUrl, baseUrl).toString(), {
+        waitUntil: 'domcontentloaded',
+      });
+      await expect(page.getByText('This link does not point to a YouTube video.')).toBeVisible({
+        timeout: 10000,
+      });
+      await expect(page.getByTitle('YouTube video player')).toHaveCount(0);
+    }
+  });
+
   test('invite deep link offers Continue in browser on desktop', async ({ page }) => {
     await AllureReporter.addLabels({ tag: ['invite', 'desktop-app', 'deep-link'] });
 
