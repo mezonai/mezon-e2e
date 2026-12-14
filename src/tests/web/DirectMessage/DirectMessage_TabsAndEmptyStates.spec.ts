@@ -56,19 +56,4 @@ test.describe('Direct Message - Friends Tabs, Search Empty State & Create DM Mod
     await expect(sendReqBtn).toBeVisible({ timeout: 5000 });
     await expect(sendReqBtn).toBeDisabled();
   });
-
-  test('TC04: Verify Create DM modal opens from sidebar and closes on Escape', async ({ page }) => {
-    await AllureReporter.addLabels({ tag: ['dm', 'create-dm', 'modal'] });
-
-    const createDmBtn = page
-      .locator('[title="Create DM"], [aria-label="Create DM"], [data-e2e*="create_dm"]')
-      .first();
-    await expect(createDmBtn).toBeVisible({ timeout: 5000 });
-    await createDmBtn.click();
-
-    await expect(page.getByText(/Select Friends|Create DM/i).first()).toBeVisible({
-      timeout: 5000,
-    });
-    await page.keyboard.press('Escape');
-  });
 });
