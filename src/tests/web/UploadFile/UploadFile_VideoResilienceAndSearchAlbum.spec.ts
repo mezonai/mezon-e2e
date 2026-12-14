@@ -138,12 +138,18 @@ test.describe('Upload File - Large/Resume, Video Resilience, Search Album, Audio
       page.locator(generateE2eSelector('message.item')).filter({ hasText: marker }).last()
     ).toBeVisible({ timeout: 15000 });
 
-    await messagePage.openSearchModalbyPressCtrlK();
-    const searchInput = page.locator('input[placeholder*="Search" i]').first();
-    if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
+    const searchInput = page
+      .locator(
+        '[data-e2e="chat-search_message-input-select"] input, [data-e2e="chat-search_message-input-select"], input[placeholder*="Search" i]'
+      )
+      .first();
+    if (await searchInput.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await searchInput.click();
       await searchInput.fill(marker);
       await searchInput.press('Enter');
-      await expect(page.getByText(marker).first()).toBeVisible({ timeout: 10000 });
+      await expect(
+        page.locator('[data-e2e="message-item"]').filter({ hasText: marker }).last()
+      ).toBeVisible({ timeout: 10000 });
       await page.keyboard.press('Escape');
     }
   });

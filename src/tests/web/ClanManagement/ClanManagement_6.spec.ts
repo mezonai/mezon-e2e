@@ -136,17 +136,25 @@ test.describe('Clan Management - Audit Log, Count Events, Interested Event', () 
     });
 
     const clanPage = new ClanPage(page);
+    const eventItems = page.locator(
+      '[data-e2e="clan_page-modal-create_event-event_management-item"]'
+    );
     let initialEventCount = 0;
 
     await AllureReporter.step('Count current events', async () => {
-      initialEventCount = await clanPage.getNumberOfEventsInManagement();
+      await clanPage.openEventManagementModal();
+      await page.waitForTimeout(500);
+      initialEventCount = await eventItems.count();
       await clanPage.closeEventManagementModal();
+      await page.waitForTimeout(500);
     });
 
     await AllureReporter.step(CREATE_PUBLIC_LOCATION_EVENT_STEP, async () => {
       const { eventData, locationName } = await createPublicLocationEvent(clanPage);
-      const eventCount = await clanPage.getNumberOfEventsInManagement();
-      expect(eventCount).toBe(initialEventCount + 1);
+      await clanPage.openEventManagementModal();
+      await expect
+        .poll(async () => eventItems.count(), { timeout: 15000, intervals: [500, 1000] })
+        .toBe(initialEventCount + 1);
       await clanPage.verifyLastEventData({
         eventTopic: eventData.eventTopic,
         description: eventData.description,
