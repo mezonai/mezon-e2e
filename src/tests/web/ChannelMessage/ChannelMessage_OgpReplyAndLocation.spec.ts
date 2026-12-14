@@ -34,7 +34,7 @@ test.describe('Channel Messages - OGP on Reply & Location Card UI (PR #14376, #1
     await TestSuiteHelper.onAfterAll({ browser, clanFactory, credentials });
   });
 
-  test('TC01: Verify replying with an HTTPS link renders message and OGP/link cleanly (PR #14376)', async ({
+  test('TC01: Verify replying to an OGP message does not render OGP preview inside reply quote (PR #14376)', async ({
     page,
   }) => {
     await AllureReporter.addLabels({
@@ -44,12 +44,12 @@ test.describe('Channel Messages - OGP on Reply & Location Card UI (PR #14376, #1
     });
 
     const messageHelper = new MessageTestHelpers(page);
-    const parentText = `ogp-parent-${Date.now().toString(36)}`;
+    const parentText = `ogp-parent-${Date.now().toString(36)} https://mezon.vn`;
     await messageHelper.sendTextMessage(parentText);
 
     const parentMsg = page
       .locator(generateE2eSelector('message.item'))
-      .filter({ hasText: parentText })
+      .filter({ hasText: 'ogp-parent-' })
       .last();
     await expect(parentMsg).toBeVisible({ timeout: 10000 });
     await parentMsg.click({ button: 'right' });
@@ -61,15 +61,16 @@ test.describe('Channel Messages - OGP on Reply & Location Card UI (PR #14376, #1
     await expect(replyItem).toBeVisible({ timeout: 5000 });
     await replyItem.click();
 
-    const replyText = `reply-link-${Date.now().toString(36)} https://mezon.vn`;
+    const replyText = `reply-plain-${Date.now().toString(36)}`;
     await messageHelper.sendTextMessage(replyText);
 
     const replyMsg = page
       .locator(generateE2eSelector('message.item'))
-      .filter({ hasText: `reply-link-` })
+      .filter({ hasText: replyText })
       .last();
     await expect(replyMsg).toBeVisible({ timeout: 10000 });
-    await expect(replyMsg.locator('a[href*="mezon.vn"]').first()).toBeVisible({ timeout: 5000 });
+    // Quoted reply snippet must not render an OGP preview card
+    await expect(replyMsg.locator('[data-e2e*="ogp"], .ogp-preview')).toHaveCount(0);
   });
 
   test('TC02: Verify Google Maps location link renders safely without breaking channel composer (PR #14219)', async ({
@@ -93,5 +94,70 @@ test.describe('Channel Messages - OGP on Reply & Location Card UI (PR #14376, #1
     await expect(sentMsg.locator('a[href*="openstreetmap.org"]').first()).toBeVisible({
       timeout: 5000,
     });
+  });
+
+  test('TC03: Verify search results pagination does not overflow its container (PR #14376)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({
+      suite: AllureConfig.Suites.CHAT_PLATFORM,
+      subSuite: 'ChannelMessage',
+      tag: ['search', 'pagination', 'pr-14376'],
+    });
+
+    const unique = `Paginate${Date.now().toString(36)}`;
+    const composer = page.locator(generateE2eSelector('mention.input')).first();
+    await expect(composer).toBeVisible({ timeout: 10000 });
+
+    for (let i = 1; i <= 26; i++) {
+      await composer.fill(`${unique}-${i}`);
+      await composer.press('Enter');
+      await page.waitForTimeout(150);
+    }
+    await expect(
+      page
+        .locator(generateE2eSelector('message.item'))
+        .filter({ hasText: `${unique}-26` })
+        .last()
+    ).toBeVisible({ timeout: 15000 });
+
+    const searchInput = page.getByPlaceholder('Search').first();
+    await expect(searchInput).toBeVisible({ timeout: 5000 });
+    await searchInput.click();
+    await searchInput.fill(unique);
+    await searchInput.press('Enter');
+
+    await expect(page.getByText(/Search Results|Results/i).first()).toBeVisible({ timeout: 15000 });
+
+    const pageTwoBtn = page.getByRole('button', { name: '2', exact: true }).last();
+    if (await pageTwoBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
+      const noOverflow = await pageTwoBtn.evaluate(btn => {
+        const pager = btn.parentElement;
+        if (!pager) return false;
+        return pager.scrollWidth <= pager.clientWidth + 2;
+      });
+      expect(noOverflow).toBe(true);
+    }
+  });
+
+  test('TC04: Verify malformed YouTube URL with non-11-char ID does not render lite-youtube embed (PR #14363)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({
+      suite: AllureConfig.Suites.CHAT_PLATFORM,
+      subSuite: 'ChannelMessage',
+      tag: ['youtube', 'security', 'pr-14363'],
+    });
+
+    const messageHelper = new MessageTestHelpers(page);
+    const badYt = `bad-yt-${Date.now().toString(36)} https://youtu.be/abc123),url(https://evil.example)`;
+    await messageHelper.sendTextMessage(badYt);
+
+    const sentMsg = page
+      .locator(generateE2eSelector('message.item'))
+      .filter({ hasText: 'bad-yt-' })
+      .last();
+    await expect(sentMsg).toBeVisible({ timeout: 10000 });
+    await expect(sentMsg.locator('lite-youtube')).toHaveCount(0);
   });
 });
