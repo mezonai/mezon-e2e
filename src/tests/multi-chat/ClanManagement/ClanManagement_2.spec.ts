@@ -1,6 +1,6 @@
 import { AccountCredentials, WEBSITE_CONFIGS } from '@/config/environment';
 import { ClanFactory } from '@/data/factories/ClanFactory';
-import { test } from '@/fixtures/dual.fixture';
+import { expect, test } from '@/fixtures/dual.fixture';
 import { ClanPage } from '@/pages/Clan/ClanPage';
 import { FriendPage } from '@/pages/FriendPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -16,6 +16,8 @@ import {
 import { FriendHelper } from '@/utils/friend.helper';
 import joinUrlPaths from '@/utils/joinUrlPaths';
 import { MessageTestHelpers } from '@/utils/messageHelpers';
+import { ThreadTestHelpers } from '@/utils/threadHelpers';
+import { ThreadStatus } from '@/types/clan-page.types';
 import { MULTI_CHAT_STEPS } from '../MultiChatTestConstants';
 
 test.describe('Clan Management - Role Permissions, Ownership, and Membership Dates', () => {
@@ -83,12 +85,19 @@ test.describe('Clan Management - Role Permissions, Ownership, and Membership Dat
       await clanPageB.joinClanByUrlInvite(url);
     });
 
+    const threadToManage = `manage-${Date.now().toString(36)}`;
+    await clanPageA.createThread(threadToManage, ThreadStatus.PUBLIC);
+
     await AllureReporter.step(
       'Verify that user B cannot create thread before add role',
       async () => {
         await pageB.goto(clanFactory.getClanUrl(), { waitUntil: 'domcontentloaded' });
         await clanPageB.openThreadModalFromHeader();
         await clanPageB.verifyCreateThreadButtonIsOpen(false);
+        await pageB.getByText(threadToManage, { exact: true }).first().click({ button: 'right' });
+        await expect(pageB.getByText(/^Delete Thread$/i)).toBeHidden();
+        await expect(pageB.getByText(/^Archive Thread$/i)).toBeHidden();
+        await pageB.keyboard.press('Escape');
       }
     );
 
@@ -102,6 +111,22 @@ test.describe('Clan Management - Role Permissions, Ownership, and Membership Dat
       await pageB.goto(clanFactory.getClanUrl(), { waitUntil: 'domcontentloaded' });
       await clanPageB.openThreadModalFromHeader();
       await clanPageB.verifyCreateThreadButtonIsOpen();
+      await pageB.getByText(threadToManage, { exact: true }).first().click({ button: 'right' });
+      const archiveAction = pageB.getByText(/^Archive Thread$/i).last();
+      await expect(archiveAction).toBeVisible({ timeout: 5000 });
+      await expect(pageB.getByText(/^Delete Thread$/i).last()).toBeVisible({ timeout: 5000 });
+      await archiveAction.click();
+      const confirmArchive = pageB.getByRole('button', { name: /^Archive$/i }).last();
+      await expect(confirmArchive).toBeVisible({ timeout: 5000 });
+      await confirmArchive.click();
+      await expect(pageB.getByText(threadToManage, { exact: true })).toHaveCount(0, {
+        timeout: 10000,
+      });
+
+      const threadToDelete = `delete-${Date.now().toString(36)}`;
+      await clanPageB.createThread(threadToDelete, ThreadStatus.PUBLIC);
+      await new ThreadTestHelpers(pageB).deleteThread(threadToDelete);
+      await new ThreadTestHelpers(pageB).verifyThreadDeletion(threadToDelete);
     });
 
     await AllureReporter.step(MULTI_CHAT_STEPS.cleanupClan, async () => {

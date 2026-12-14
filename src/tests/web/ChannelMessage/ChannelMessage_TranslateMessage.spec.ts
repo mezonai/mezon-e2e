@@ -1,6 +1,8 @@
 import { AllureConfig } from '@/config/allure.config';
 import { AccountCredentials } from '@/config/environment';
 import { ClanFactory } from '@/data/factories/ClanFactory';
+import { ClanPage } from '@/pages/Clan/ClanPage';
+import { ChannelType } from '@/types/clan-page.types';
 import { MessagePage } from '@/pages/MessagePage';
 import { AllureReporter } from '@/utils/allureHelpers';
 import { AuthHelper } from '@/utils/authHelper';
@@ -218,5 +220,52 @@ test.describe('Channel Messages - Message Translation (PR #14329)', () => {
     await expect(page.getByText(/Copy Text|Sao chép/i).first()).toBeVisible({ timeout: 5000 });
     await expect(page.getByText(/Translate Message|Dịch tin nhắn/i)).toHaveCount(0);
     await page.keyboard.press('Escape');
+  });
+
+  test('translation display state resets after channel change and logout', async ({ page }) => {
+    await AllureReporter.addLabels({
+      tag: ['channel-message', 'translation', 'channel-state', 'logout-reset'],
+    });
+
+    const uniqueText = `Hello translation reset ${Date.now().toString(36)}`;
+    const messagePage = new MessagePage(page);
+    const clanPage = new ClanPage(page);
+    await clanPage.closeAllModals();
+    await clanPage.openChannelByName('general');
+    await messagePage.sendMessageInCurrentChannel(uniqueText);
+
+    let message = page.locator('[data-e2e="message-item"]').filter({ hasText: uniqueText }).last();
+    await expect(message).toBeVisible({ timeout: 10000 });
+    await message.click({ button: 'right' });
+    const translateItem = page
+      .locator('[role="menuitem"], .contexify_item')
+      .filter({ hasText: /Translate Message|Dịch tin nhắn/i })
+      .first();
+    await expect(translateItem).toBeVisible({ timeout: 5000 });
+    await translateItem.click();
+    await page.keyboard.press('Escape').catch(() => {});
+
+    const translationBox = message.locator('[data-testid="message-translation"]').first();
+    await expect(translationBox).toBeVisible({ timeout: 10000 });
+
+    const otherChannel = `translation-${Date.now().toString(36)}`;
+    expect(await clanPage.createNewChannel(ChannelType.TEXT, otherChannel)).toBe(true);
+    await clanPage.openChannelByName('general');
+    await page.waitForTimeout(1000);
+    message = page.locator('[data-e2e="message-item"]').filter({ hasText: uniqueText }).last();
+    if (!(await message.isVisible({ timeout: 5000 }).catch(() => false))) {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await clanPage.openChannelByName('general');
+    }
+    await expect(message).toBeVisible({ timeout: 10000 });
+    await expect(message.locator('[data-testid="message-translation"]')).toHaveCount(0);
+
+    await AuthHelper.logout(page);
+    const authenticatedCredentials = await AuthHelper.setupAuthWithEmailPassword(page, credentials);
+    await AuthHelper.prepareBeforeTest(page, clanFactory.getClanUrl(), authenticatedCredentials);
+
+    message = page.locator('[data-e2e="message-item"]').filter({ hasText: uniqueText }).last();
+    await expect(message).toBeVisible({ timeout: 10000 });
+    await expect(message.locator('[data-testid="message-translation"]')).toHaveCount(0);
   });
 });
