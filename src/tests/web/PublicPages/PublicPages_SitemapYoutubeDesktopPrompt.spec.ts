@@ -167,4 +167,19 @@ test.describe('Public feature routes - sitemap, YouTube embed and desktop app pr
       await context.close();
     }
   });
+
+  test('unknown route renders fallback view cleanly without uncaught page errors', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+
+    await page.goto(new URL(`/non-existent-e2e-route-${Date.now()}`, baseUrl).toString(), {
+      waitUntil: 'domcontentloaded',
+    });
+
+    await expect(page.locator('body')).not.toBeEmpty({ timeout: 10000 });
+    await page.waitForTimeout(1000);
+    expect(pageErrors).toEqual([]);
+  });
 });
