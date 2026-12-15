@@ -128,9 +128,11 @@ test.describe('Upload File - PDF Viewer Modal', () => {
         }
 
         await page.keyboard.press('Escape');
-        if (await closeBtn.isVisible({ timeout: 1000 }).catch(() => false)) {
-          await closeBtn.click();
-        }
+        await closeBtn.waitFor({ state: 'hidden', timeout: 2000 }).catch(async () => {
+          if (await closeBtn.isVisible().catch(() => false)) {
+            await closeBtn.click();
+          }
+        });
         await expect(closeBtn).toBeHidden({ timeout: 5000 });
       }
     );
