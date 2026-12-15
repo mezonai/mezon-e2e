@@ -309,4 +309,51 @@ test.describe('Channel Messages - Extended Markdown, Rich Paste, Long Message Sp
     await expect(sentNested).toContainText(`StrikeBold_${marker}`);
     await expect(sentNested).toContainText(`ItalicBold_${marker}`);
   });
+
+  test('TC06: Verify editing a formatted message preserves inline code and updates text cleanly', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['composer', 'edit-message', 'markdown'] });
+
+    const clanPage = new ClanPage(page);
+    await clanPage.closeAllModals();
+
+    const composer = page.locator(generateE2eSelector('mention.input')).first();
+    await expect(composer).toBeVisible({ timeout: 10000 });
+
+    const marker = Date.now().toString(36);
+    const initialMsg = `EditFmt_${marker} \`code_${marker}\``;
+    await composer.fill(initialMsg);
+    await page.keyboard.press('Enter');
+
+    const sentMsg = page
+      .locator(generateE2eSelector('message.item'))
+      .filter({ hasText: `EditFmt_${marker}` })
+      .last();
+    await expect(sentMsg).toBeVisible({ timeout: 10000 });
+    await expect(sentMsg.locator('code')).toContainText(`code_${marker}`);
+
+    const updatedMsg = `EditFmt_${marker} \`code_${marker}\` Updated_${marker}`;
+    await sentMsg.click({ button: 'right' });
+    await page
+      .locator(generateE2eSelector('chat.channel_message.actions.edit_message'))
+      .or(
+        page
+          .locator('[data-e2e="chat-message_action_modal-button-base"]')
+          .filter({ hasText: /^Edit Message$/i })
+      )
+      .first()
+      .click();
+    const editInput = page.locator(generateE2eSelector('mention.input')).first();
+    await expect(editInput).toBeVisible({ timeout: 5000 });
+    await editInput.fill(updatedMsg);
+    await editInput.press('Enter');
+
+    const editedMsg = page
+      .locator(generateE2eSelector('message.item'))
+      .filter({ hasText: `Updated_${marker}` })
+      .last();
+    await expect(editedMsg).toBeVisible({ timeout: 10000 });
+    await expect(editedMsg.locator('code')).toContainText(`code_${marker}`);
+  });
 });
