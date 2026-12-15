@@ -609,9 +609,23 @@ export class MessageTestHelpers extends MessageContentHelpers {
       `button:has-text("${defaultTarget}")`,
     ];
 
-    const targetElement =
+    let targetElement =
       (await this.findForwardTargetBySelectors(modalContainer, targetSelectors, defaultTarget)) ??
       (await this.findForwardTargetFallback(modalContainer, defaultTarget));
+
+    if (!targetElement) {
+      const searchInput = modalContainer.locator('input[placeholder*="Search" i], input').first();
+      if (await searchInput.isVisible({ timeout: 1000 }).catch(() => false)) {
+        await searchInput.fill(defaultTarget);
+        await this.page.waitForTimeout(400);
+        targetElement =
+          (await this.findForwardTargetBySelectors(
+            modalContainer,
+            targetSelectors,
+            defaultTarget
+          )) ?? (await this.findForwardTargetFallback(modalContainer, defaultTarget));
+      }
+    }
 
     if (!targetElement) {
       throw new Error(`Could not find forward target: ${defaultTarget} in forward modal`);

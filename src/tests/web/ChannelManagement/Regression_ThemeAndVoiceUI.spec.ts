@@ -59,7 +59,11 @@ test.describe('Regression - Theme Loading & Joined Voice UI (PR #14271, #14291, 
       await expect(appearanceTab).toBeVisible({ timeout: 5000 });
       await appearanceTab.click();
 
-      const themeCircles = page.locator('div.rounded-full.cursor-pointer');
+      const themeCircles = page
+        .getByRole('button', {
+          name: /Purple Haze Default|Dark Theme Dark|Light Theme Light|Sunrise Theme Sunrise|Cisher Warm Light|Abyss Dark Deep Sea|Red Dark Crimson|Berry nade Berry|Sunset Dusk|High Contrast AAA/i,
+        })
+        .or(page.locator('div.rounded-full.cursor-pointer'));
       await expect(themeCircles.nth(1)).toBeVisible({ timeout: 5000 });
       await themeCircles.nth(1).click();
       await page.waitForTimeout(500);
@@ -78,7 +82,10 @@ test.describe('Regression - Theme Loading & Joined Voice UI (PR #14271, #14291, 
         .getByText(/^Appearance$/i)
         .first()
         .click();
-      const defaultTheme = page.locator('div.rounded-full.cursor-pointer').first();
+      const defaultTheme = page
+        .getByRole('button', { name: /Purple Haze Default/i })
+        .or(page.locator('div.rounded-full.cursor-pointer'))
+        .first();
       if (await defaultTheme.isVisible({ timeout: 3000 }).catch(() => false)) {
         await defaultTheme.click();
       }
@@ -218,7 +225,11 @@ test.describe('Regression - Theme Loading & Joined Voice UI (PR #14271, #14291, 
         .first()
         .click();
 
-      const themeCircles = page.locator('div.aspect-square.rounded-full.cursor-pointer');
+      const themeCircles = page
+        .getByRole('button', {
+          name: /Purple Haze Default|Dark Theme Dark|Light Theme Light|Sunrise Theme Sunrise|Cisher Warm Light|Abyss Dark Deep Sea|Red Dark Crimson|Berry nade Berry|Sunset Dusk|High Contrast AAA/i,
+        })
+        .or(page.locator('div.aspect-square.rounded-full.cursor-pointer'));
       await expect(themeCircles.first()).toBeVisible({ timeout: 5000 });
       const count = await themeCircles.count();
       expect(count).toBeGreaterThanOrEqual(2);
@@ -242,7 +253,10 @@ test.describe('Regression - Theme Loading & Joined Voice UI (PR #14271, #14291, 
         .getByText(/^Appearance$/i)
         .first()
         .click();
-      const defaultTheme = page.locator('div.aspect-square.rounded-full.cursor-pointer').first();
+      const defaultTheme = page
+        .getByRole('button', { name: /Purple Haze Default/i })
+        .or(page.locator('div.aspect-square.rounded-full.cursor-pointer'))
+        .first();
       if (await defaultTheme.isVisible({ timeout: 3000 }).catch(() => false)) {
         await defaultTheme.click();
       }
@@ -266,7 +280,11 @@ test.describe('Regression - Theme Loading & Joined Voice UI (PR #14271, #14291, 
           .first()
           .click();
 
-        const themeCircles = page.locator('div.aspect-square.rounded-full.cursor-pointer');
+        const themeCircles = page
+          .getByRole('button', {
+            name: /Purple Haze Default|Dark Theme Dark|Light Theme Light|Sunrise Theme Sunrise|Cisher Warm Light|Abyss Dark Deep Sea|Red Dark Crimson|Berry nade Berry|Sunset Dusk|High Contrast AAA/i,
+          })
+          .or(page.locator('div.aspect-square.rounded-full.cursor-pointer'));
         await expect(themeCircles.first()).toBeVisible({ timeout: 5000 });
         const count = Math.min(await themeCircles.count(), 3);
 

@@ -139,9 +139,13 @@ test.describe('Clan Profile - Avatar Visibility in Member Views', () => {
     await memberItem.click();
     const popup = page.locator('div.fixed.z-50');
     await expect(popup).toBeVisible({ timeout: 5000 });
-    const profileAvatar = popup.locator(
-      `${generateE2eSelector('user_setting.profile.user_profile.preview.avatar')} ${AVATAR_IMAGE_SELECTOR}`
-    );
+    const profileAvatar = popup
+      .locator(
+        `${generateE2eSelector('user_setting.profile.user_profile.preview.avatar')} ${AVATAR_IMAGE_SELECTOR}`
+      )
+      .or(popup.locator(AVATAR_IMAGE_SELECTOR))
+      .or(popup.getByRole('img', { name: userName || '' }))
+      .first();
     await expect(profileAvatar).toBeVisible({ timeout: 5000 });
     const avatarSrc = await profileAvatar.getAttribute('src');
     const avatarHash = await getImageHash(avatarSrc || '');
@@ -168,11 +172,18 @@ test.describe('Clan Profile - Avatar Visibility in Member Views', () => {
         hasText: 'Profile',
       })
       .click();
-    const popup = page.locator('div[class*="w-[600px]"][class*="h-[90vh]"]');
+    const popup = page
+      .getByRole('dialog')
+      .filter({ hasText: /Member Since|About Me/i })
+      .last();
     await expect(popup).toBeVisible({ timeout: 5000 });
-    const profileAvatar = popup.locator(
-      `${generateE2eSelector('user_setting.profile.user_profile.preview.avatar')} ${AVATAR_IMAGE_SELECTOR}`
-    );
+    const profileAvatar = popup
+      .locator(
+        `${generateE2eSelector('user_setting.profile.user_profile.preview.avatar')} ${AVATAR_IMAGE_SELECTOR}`
+      )
+      .or(popup.locator(AVATAR_IMAGE_SELECTOR))
+      .or(popup.getByRole('img', { name: userName || '' }))
+      .first();
     await expect(profileAvatar).toBeVisible({ timeout: 5000 });
     const avatarSrc = await profileAvatar.getAttribute('src');
     const avatarId = getImageId(avatarSrc);

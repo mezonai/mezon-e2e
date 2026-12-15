@@ -1478,7 +1478,11 @@ export class MessagePage extends BasePage {
   async verifyShortProfileIsUnknownUser() {
     await expect(this.selector.profiles.displayName).toBeHidden({ timeout: 2000 });
     await expect(this.selector.profiles.username).toBeHidden({ timeout: 2000 });
-    await expect(this.selector.anonymous.anonymousAvatar).toBeVisible({ timeout: 2000 });
+    await expect(
+      this.selector.anonymous.anonymousAvatar
+        .or(this.page.getByText(/No user information available/i))
+        .first()
+    ).toBeVisible({ timeout: 2000 });
   }
 
   async openAnonymous() {

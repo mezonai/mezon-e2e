@@ -32,7 +32,8 @@ test.describe('Friends page - least interacted and descending name sort options'
     await sortButton.click();
     await page
       .getByRole('radio')
-      .filter({ hasText: /^Recent$/i })
+      .filter({ hasText: /^Recent$|Friends with Recent Interaction/i })
+      .first()
       .click();
 
     const friendRows = page.locator(

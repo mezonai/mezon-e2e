@@ -204,9 +204,17 @@ export default class ClanSelector {
       },
     },
     canvasManagement: {
-      modal: this.page.locator(
-        generateE2eSelector('chat.channel_message.header.button.canvas.modal.canvas_management')
-      ),
+      modal: this.page
+        .locator(
+          generateE2eSelector('chat.channel_message.header.button.canvas.modal.canvas_management')
+        )
+        .or(
+          this.page.locator(
+            generateE2eSelector(
+              'chat.channel_message.header.button.canvas.modal.canvas_management.button.create_canvas'
+            )
+          )
+        ),
       item: this.page.locator(
         generateE2eSelector('chat.channel_message.header.button.canvas.item')
       ),
@@ -257,7 +265,10 @@ export default class ClanSelector {
       controlBar: this.page.locator(generateE2eSelector('clan_page.screen.voice_room.control_bar')),
       connectionStatus: this.page
         .locator('#mezonSfuRoom header span')
-        .filter({ hasText: /^\s*·/ })
+        .filter({
+          hasText:
+            /(?:Voice|Video) Connected|Reconnecting|Connecting|Disconnected|Weak Network|Connection/i,
+        })
         .first(),
       shareScreenButton: this.page.locator('#btn-meet-screen'),
       cameraButton: this.page.locator('#btn-meet-camera'),

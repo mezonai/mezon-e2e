@@ -3917,8 +3917,10 @@ export class ClanPage extends BasePage {
     await expect(banBtn).toBeVisible({ timeout: 5000 });
     await banBtn.hover();
 
+    const durationPattern = /^For \d+ (?:Minutes?|Hours?|Days?)$/i;
     const option = this.page
-      .getByRole('menuitem', { name: /^For \d+ (?:Minutes?|Hours?|Days?)$/i })
+      .getByRole('menuitem', { name: durationPattern })
+      .or(this.page.getByRole('button', { name: durationPattern }))
       .first();
     if (!(await option.isVisible({ timeout: 2000 }).catch(() => false))) {
       await banBtn.hover({ force: true }).catch(() => {});
