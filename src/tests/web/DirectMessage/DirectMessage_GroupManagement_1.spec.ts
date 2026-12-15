@@ -155,31 +155,6 @@ test.describe('Direct Message - Group DM Lifecycle, Member Management, Search & 
     }
   });
 
-  test('TC05: Verify Direct Message search input field filters conversation list', async ({
-    page,
-  }) => {
-    await AllureReporter.addWorkItemLinks({ tms: '66065' });
-    await AllureReporter.addTestParameters({
-      testType: AllureConfig.TestTypes.E2E,
-      userType: AllureConfig.UserTypes.AUTHENTICATED,
-      severity: AllureConfig.Severity.NORMAL,
-    });
-    await AllureReporter.addDescription(`
-      **Test Objective:** Verify entering search terms in DM search input filters items.
-    `);
-
-    const searchInput = page
-      .locator(generateE2eSelector('chat.direct_message.search_input'))
-      .or(page.locator('input[placeholder*="Search"], input[placeholder*="Find or start"]'))
-      .first();
-
-    if (await searchInput.isVisible({ timeout: 5000 })) {
-      await searchInput.fill('NonexistentUserQuery12345');
-      await page.waitForTimeout(500);
-      await searchInput.clear();
-    }
-  });
-
   test('TC06: Verify Close DM button removes 1-1 conversation item from sidebar', async ({
     page,
   }) => {

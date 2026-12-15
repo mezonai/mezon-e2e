@@ -105,7 +105,15 @@ test.describe('Public feature routes - sitemap, YouTube embed and desktop app pr
       waitUntil: 'domcontentloaded',
     });
 
-    const continueInBrowser = page.getByRole('button', { name: /Continue in browser/i });
+    const continueInBrowser = page
+      .getByRole('button', { name: /Continue in browser/i })
+      .or(
+        page
+          .locator('div')
+          .filter({ hasText: /Open this link in the Mezon desktop app\?/i })
+          .getByRole('button', { name: /^Close$/i })
+      )
+      .first();
     await expect(continueInBrowser).toBeVisible({ timeout: 10000 });
     await continueInBrowser.click();
     await expect(continueInBrowser).toBeHidden({ timeout: 5000 });

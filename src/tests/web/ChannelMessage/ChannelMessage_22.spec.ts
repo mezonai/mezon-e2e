@@ -175,6 +175,7 @@ test.describe('Channel Message - Anonymous Consistency, Scope Isolation, Forward
     const catchupMsg = `Catchup test ${generateRandomString(6)}`;
 
     await AllureReporter.step('Send test message before reload', async () => {
+      await new ClanPage(page).openChannelByName('general');
       const input = await messageHelper.findMessageInput();
       await input.fill(catchupMsg);
       await input.press('Enter');

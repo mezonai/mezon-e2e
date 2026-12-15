@@ -51,17 +51,23 @@ test.describe('Auth - Logout Revokes Server Session (PR #14333)', () => {
     // Verify local auth state is cleared (poll briefly for redux-persist flush)
     await expect
       .poll(
-        async () =>
-          page.evaluate(() => {
-            const raw = localStorage.getItem('persist:auth');
-            if (!raw) return false;
-            try {
-              const parsed = JSON.parse(raw);
-              return parsed?.isLogin === 'true' || parsed?.isLogin === true;
-            } catch {
-              return false;
-            }
-          }),
+        async () => {
+          try {
+            return await page.evaluate(() => {
+              const raw = localStorage.getItem('persist:auth');
+              if (!raw) return false;
+              try {
+                const parsed = JSON.parse(raw);
+                return parsed?.isLogin === 'true' || parsed?.isLogin === true;
+              } catch {
+                return false;
+              }
+            });
+          } catch {
+            // Navigation in progress during logout redirect; retry on next poll
+            return true;
+          }
+        },
         { timeout: 10000 }
       )
       .toBe(false);

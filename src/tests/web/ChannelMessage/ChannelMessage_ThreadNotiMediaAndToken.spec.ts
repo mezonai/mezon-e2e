@@ -248,4 +248,89 @@ test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Medi
     }
     await page.keyboard.press('Escape').catch(() => {});
   });
+
+  test('TC05: Verify composer AttachmentPreviewThumbnail renders compact box and can be removed (PR #14159)', async ({
+    page,
+  }, testInfo) => {
+    await AllureReporter.addLabels({ tag: ['attachment-preview', 'composer', 'pr-14159'] });
+
+    const fs = await import('fs');
+    const imgName = 'preview-size-sample.png';
+    const imgPath = testInfo.outputPath(imgName);
+    fs.writeFileSync(imgPath, SAMPLE_PNG_BUFFER);
+
+    const fileInput = page.locator('#preview_img, input[type="file"]').first();
+    await fileInput.setInputFiles(imgPath);
+
+    const previewBox = page.locator(`div[title="${imgName}"]`).first();
+    await expect(previewBox).toBeVisible({ timeout: 10000 });
+
+    const box = await previewBox.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeGreaterThan(40);
+    expect(box!.width).toBeLessThanOrEqual(120);
+    expect(box!.height).toBeGreaterThan(40);
+    expect(box!.height).toBeLessThanOrEqual(120);
+
+    const removeBtn = previewBox
+      .locator('xpath=..')
+      .locator('button[title*="Remove" i], button')
+      .first();
+    await expect(removeBtn).toBeVisible({ timeout: 5000 });
+    await removeBtn.click();
+    await expect(previewBox).toBeHidden({ timeout: 5000 });
+  });
+
+  test('TC06: Verify failed attachment upload shows Retry button and retries without duplicating message (PR #14358)', async ({
+    page,
+  }, testInfo) => {
+    await AllureReporter.addLabels({ tag: ['attachment-retry', 'duplicate-messages', 'pr-14358'] });
+
+    const fs = await import('fs');
+    const imgName = 'retry-upload-sample.png';
+    const imgPath = testInfo.outputPath(imgName);
+    fs.writeFileSync(imgPath, SAMPLE_PNG_BUFFER);
+
+    let failPutUpload = true;
+    const abortPutHandler = async (route: import('@playwright/test').Route) => {
+      if (failPutUpload && route.request().method() === 'PUT') {
+        await route.abort('failed');
+        return;
+      }
+      await route.continue();
+    };
+    await page.route('**/*', abortPutHandler);
+
+    try {
+      const fileInput = page.locator('#preview_img, input[type="file"]').first();
+      await fileInput.setInputFiles(imgPath);
+      await expect(page.locator(`div[title="${imgName}"]`).first()).toBeVisible({ timeout: 10000 });
+
+      const caption = `retry-upload-${Date.now()}`;
+      const messageHelper = new MessageTestHelpers(page);
+      await messageHelper.sendTextMessage(caption);
+
+      const matchingMessages = page.locator('[data-e2e="message-item"]').filter({
+        hasText: caption,
+      });
+      const msgItem = matchingMessages.last();
+      await expect(msgItem).toBeVisible({ timeout: 15000 });
+      await expect(msgItem.getByText(/File upload failed/i)).toBeVisible({ timeout: 15000 });
+
+      const retryBtn = msgItem.getByRole('button', { name: /^Retry$/i });
+      await expect(retryBtn).toBeVisible({ timeout: 5000 });
+
+      failPutUpload = false;
+      await retryBtn.click();
+
+      await expect(retryBtn).toBeHidden({ timeout: 15000 });
+      await expect(msgItem.getByText(/File upload failed/i)).toBeHidden({ timeout: 15000 });
+      await expect(
+        msgItem.locator('img:not([data-e2e="avatar-image"]):not([alt="emoji"])').first()
+      ).toBeVisible({ timeout: 15000 });
+      await expect(matchingMessages).toHaveCount(1);
+    } finally {
+      await page.unroute('**/*', abortPutHandler);
+    }
+  });
 });
