@@ -2569,18 +2569,18 @@ export class ClanPage extends BasePage {
     await emojiSearchInput.fill(uploadedEmojiName);
     await this.page.waitForTimeout(300);
 
-    const emojiItem = emojiSearchInput
-      .locator(
-        'xpath=following::div[contains(@class, "grid")]//img[not(ancestor::button[contains(@aria-label, "avt")])]'
-      )
+    const emojiItem = this.page
+      .locator('button.emoji-button')
+      .filter({ has: this.page.locator(`img[alt*="${uploadedEmojiName}" i]`) })
+      .or(this.page.locator(`img[alt*="${uploadedEmojiName}" i]`))
       .or(
         emojiSearchInput.locator(
-          'xpath=following::img[not(ancestor::button[contains(@aria-label, "avt")])]'
+          'xpath=following::div[contains(@class, "grid")]//img[not(ancestor::button[contains(@aria-label, "avt")])]'
         )
       )
       .first();
     await expect(emojiItem).toBeVisible({ timeout: 10000 });
-    await emojiItem.click({ force: true });
+    await emojiItem.click();
     await this.page.waitForTimeout(500);
     await messageSelector.messageInput.click({ force: true }).catch(() => {});
     await messageSelector.messageInput.press('Enter');
@@ -2602,15 +2602,16 @@ export class ClanPage extends BasePage {
     await stickerSearchInput.fill(uploadedStickerName);
     await this.page.waitForTimeout(300);
 
-    const stickerItem = stickerSearchInput
-      .locator(
-        'xpath=following::div[contains(@class, "grid")]//img[not(ancestor::button[contains(@aria-label, "avt")])]'
+    const stickerItem = this.page
+      .getByRole('button', { name: 'sticker' })
+      .or(
+        stickerSearchInput.locator(
+          'xpath=following::div[contains(@class, "grid")]//img[not(ancestor::button[contains(@aria-label, "avt")])]'
+        )
       )
-      .or(this.page.getByRole('button', { name: 'sticker' }).locator('img'))
-      .or(this.page.getByRole('button', { name: 'sticker' }))
       .first();
     await expect(stickerItem).toBeVisible({ timeout: 10000 });
-    await stickerItem.click({ force: true });
+    await stickerItem.click();
 
     const lastMessage = messageSelector.messages.last();
     await expect(lastMessage).toBeVisible({ timeout: 5000 });

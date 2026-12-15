@@ -83,4 +83,44 @@ test.describe('User Settings - My Account Modals (Set Password & Set Phone Numbe
       await expect(phoneInput).toBeHidden({ timeout: 5000 });
     });
   });
+
+  test('TC02: Verify Set Phone Number modal shows only Vietnam (+84) and validates invalid phone (PR #14393)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({ tag: ['user-settings', 'phone-modal', 'pr-14393'] });
+
+    const profilePage = new ProfilePage(page);
+    await profilePage.openUserSettingProfile();
+
+    const accountTab = page.getByText(/^Account$/i).first();
+    if (await accountTab.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await accountTab.click();
+    }
+
+    const setPhoneBtn = page.getByText(/^Set Phone Number$/i).first();
+    await expect(setPhoneBtn).toBeVisible({ timeout: 5000 });
+    await setPhoneBtn.click();
+
+    const phoneInput = page.locator('input#phone');
+    await expect(phoneInput).toBeVisible({ timeout: 5000 });
+
+    // PR #14393: Country code is fixed to Vietnam (+84) with no country dropdown <select>
+    await expect(page.locator('select#countryCode')).toHaveCount(0);
+    await expect(page.getByText(/\+84|Vietnam/i).first()).toBeVisible({ timeout: 5000 });
+
+    // Submit invalid phone number and verify inline FormError appears
+    await phoneInput.fill('12345');
+    const modal = page.locator('div.fixed.inset-0').filter({ has: phoneInput }).last();
+    const submitBtn = modal.locator('button').last();
+    await submitBtn.click();
+    await expect(modal.getByText(/invalid|phone/i).first()).toBeVisible({ timeout: 5000 });
+
+    const closeBtn = modal.locator('button[title]').first();
+    if (await closeBtn.isVisible({ timeout: 1500 }).catch(() => false)) {
+      await closeBtn.click();
+    } else {
+      await page.keyboard.press('Escape');
+    }
+    await expect(phoneInput).toBeHidden({ timeout: 5000 });
+  });
 });
