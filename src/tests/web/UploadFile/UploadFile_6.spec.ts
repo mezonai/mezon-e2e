@@ -67,7 +67,7 @@ test.describe('File Uploads - Custom Emoji and Image Stickers', () => {
 
     const clanPage = new ClanPage(page);
     const clanSettingsPage = new ClanSettingsPage(page);
-    const emojiName = 'Upload Emoji';
+    const emojiName = `UploadEmoji_${Date.now().toString(36)}`;
     const emojiPath = await fileSizeHelpers.createFileWithSize(
       `upload-emoji-${Date.now().toString(36)}`,
       100 * 1024,
@@ -119,7 +119,7 @@ test.describe('File Uploads - Custom Emoji and Image Stickers', () => {
 
     const clanPage = new ClanPage(page);
     const clanSettingsPage = new ClanSettingsPage(page);
-    const stickerName = 'Upload Sticker';
+    const stickerName = `UploadSticker_${Date.now().toString(36)}`;
     const stickerPath = await fileSizeHelpers.createFileWithSize(
       `upload-sticker-${Date.now().toString(36)}`,
       100 * 1024,
