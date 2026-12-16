@@ -1,7 +1,7 @@
 import ClanSettingSelector from '@/data/selectors/ClanSettingSelector';
 import { generateE2eSelector } from '@/utils/generateE2eSelector';
 import { isWebhookJustCreated } from '@/utils/clanSettingsHelper';
-import { type Page, expect } from '@playwright/test';
+import { type Locator, type Page, expect } from '@playwright/test';
 import { BasePage } from './BasePage';
 import { ClanMenuPanel } from './Clan/ClanMenuPanel';
 
@@ -458,6 +458,10 @@ export class ClanSettingsPage extends BasePage {
     await expect(saveBtn).toBeHidden({ timeout: 5000 });
   }
 
+  private getDeleteWebhookModal(): Locator {
+    return this.page.locator('div.fixed.inset-0.z-50:not([data-e2e="clan_page-settings"])').last();
+  }
+
   async cancelDeleteWebhook(webhookName: string): Promise<void> {
     const item = this.selector.integrations.webhookItem.item
       .filter({ hasText: webhookName })
@@ -467,7 +471,7 @@ export class ClanSettingsPage extends BasePage {
     await expect(deleteBtn).toBeVisible({ timeout: 5000 });
     await deleteBtn.click();
 
-    const deleteModal = this.page.locator('div.fixed.inset-0.z-50');
+    const deleteModal = this.getDeleteWebhookModal();
     await expect(deleteModal).toBeVisible({ timeout: 5000 });
     const cancelBtn = deleteModal.locator('text="Cancel"').first();
     await cancelBtn.click();
@@ -483,7 +487,7 @@ export class ClanSettingsPage extends BasePage {
     await expect(deleteBtn).toBeVisible({ timeout: 5000 });
     await deleteBtn.click();
 
-    const deleteModal = this.page.locator('div.fixed.inset-0.z-50');
+    const deleteModal = this.getDeleteWebhookModal();
     await expect(deleteModal).toBeVisible({ timeout: 5000 });
     const confirmDeleteBtn = deleteModal.locator('.bg-red-600').first();
     await confirmDeleteBtn.click();
