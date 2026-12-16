@@ -1203,8 +1203,14 @@ export class MessageTestHelpers extends MessageContentHelpers {
   }
 
   async clickJumpToPinMessageFromPinnedMessage() {
-    await this.selector.pinnedMessages.last().hover();
-    await this.selector.jumpToPinnedMessageButtonFromPinnedList.click();
+    const lastPinned = this.selector.pinnedMessages.last();
+    await lastPinned.hover();
+    const scopedJump = lastPinned.locator(this.selector.jumpToPinnedMessageButtonFromPinnedList);
+    if ((await scopedJump.count()) > 0) {
+      await scopedJump.first().click();
+    } else {
+      await this.selector.jumpToPinnedMessageButtonFromPinnedList.last().click();
+    }
   }
 
   async getLastMessageInChat(): Promise<string> {

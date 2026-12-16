@@ -634,9 +634,15 @@ export class ChannelSettingPage extends BasePage {
   }
 
   async resetPermissionChanges() {
-    const reset_changes = this.selector.permissions.modal.ask_change.button.reset;
+    const reset_changes = this.selector.permissions.modal.ask_change.button.reset.first();
     await expect(reset_changes).toBeVisible({ timeout: 3000 });
-    await reset_changes.click();
+    await expect(reset_changes).toBeEnabled({ timeout: 3000 });
+    await reset_changes.click().catch(async () => {
+      await this.page.waitForTimeout(300);
+      if (await reset_changes.isVisible().catch(() => false)) {
+        await reset_changes.click();
+      }
+    });
     await expect(reset_changes).toBeHidden({ timeout: 5000 });
   }
 
