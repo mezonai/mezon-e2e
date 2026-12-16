@@ -159,15 +159,34 @@ export class ClanSettingsPage extends BasePage {
     await this.page.waitForTimeout(1000);
   }
 
+  private async submitUploadModalAndWait(
+    nameInput: import('@playwright/test').Locator,
+    saveButton: import('@playwright/test').Locator
+  ): Promise<void> {
+    await expect(saveButton).toBeEnabled({ timeout: 10000 });
+    await saveButton.click();
+    await nameInput.waitFor({ state: 'hidden', timeout: 12000 }).catch(() => {});
+
+    if (await nameInput.isVisible().catch(() => false)) {
+      const errorToast = this.page.locator('.Toastify__toast--error').first();
+      if (await errorToast.isVisible().catch(() => false)) {
+        const toastText = (await errorToast.innerText().catch(() => '')).trim();
+        throw new Error(`Upload modal stayed open with error toast: ${toastText}`);
+      }
+      if (await saveButton.isEnabled().catch(() => false)) {
+        await saveButton.click();
+      }
+      await expect(nameInput).toBeHidden({ timeout: 20000 });
+    }
+  }
+
   async nameAndSaveEmoji(emojiName: string): Promise<void> {
     const normalizedEmojiName = emojiName.replace(/\s+/g, '');
     const nameInput = this.selector.emoji.upload.input.name;
     await expect(nameInput).toBeVisible({ timeout: 5000 });
     await nameInput.fill(normalizedEmojiName);
     const saveButton = this.page.getByRole('button', { name: /^Upload Emoji$/i });
-    await expect(saveButton).toBeEnabled({ timeout: 10000 });
-    await saveButton.click();
-    await expect(nameInput).toBeHidden({ timeout: 30000 });
+    await this.submitUploadModalAndWait(nameInput, saveButton);
     await expect(this.getEmojiEditButton(normalizedEmojiName)).toBeVisible({ timeout: 10000 });
   }
 
@@ -194,9 +213,7 @@ export class ClanSettingsPage extends BasePage {
     await nameInput.fill(normalizedStickerName);
 
     const saveButton = this.selector.imageSticker.upload.button.save;
-    await expect(saveButton).toBeEnabled({ timeout: 10000 });
-    await saveButton.click();
-    await expect(nameInput).toBeHidden({ timeout: 30000 });
+    await this.submitUploadModalAndWait(nameInput, saveButton);
     await expect(
       this.selector.imageSticker.item.name.filter({ hasText: normalizedStickerName })
     ).toBeVisible({ timeout: 10000 });
@@ -320,9 +337,7 @@ export class ClanSettingsPage extends BasePage {
     await nameInput.fill(voiceStickerName);
 
     const saveButton = this.selector.voiceSticker.upload.button.save;
-    await expect(saveButton).toBeEnabled({ timeout: 10000 });
-    await saveButton.click();
-    await expect(nameInput).toBeHidden({ timeout: 30000 });
+    await this.submitUploadModalAndWait(nameInput, saveButton);
     await expect(this.getVoiceStickerName(voiceStickerName)).toBeVisible({ timeout: 10000 });
   }
 
