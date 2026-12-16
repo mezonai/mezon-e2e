@@ -43,8 +43,7 @@ export class MessagePage extends BasePage {
         state: 'visible',
       });
 
-      const firstUser =
-        (await userItem.locator('span:not([data-e2e])').textContent())?.trim() ?? '';
+      const firstUser = await this.getFriendName(userItem);
 
       await userItem.click();
 
@@ -213,12 +212,14 @@ export class MessagePage extends BasePage {
   }
 
   private async getFriendName(friend: Locator): Promise<string> {
-    const displayName = (
-      await friend
-        .locator(generateE2eSelector('chat.direct_message.friend_list.username_friend_item'))
-        .innerText()
-    ).trim();
-    return displayName || (await friend.locator('span:not([data-e2e])').last().innerText()).trim();
+    const usernameLocator = friend.locator(
+      generateE2eSelector('chat.direct_message.friend_list.username_friend_item')
+    );
+    if ((await usernameLocator.count()) > 0) {
+      const displayName = (await usernameLocator.first().innerText()).trim();
+      if (displayName) return displayName;
+    }
+    return (await friend.locator('span:not([data-e2e])').last().innerText()).trim();
   }
 
   async pickFriends(count: number = 2, friendIndices?: number[]): Promise<void> {

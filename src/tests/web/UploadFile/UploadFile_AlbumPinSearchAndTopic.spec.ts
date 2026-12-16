@@ -176,10 +176,14 @@ test.describe('Upload File - .ts Code File, Album Pin/Search & Topic Image Isola
     await topicImage.click();
 
     const viewerClose = page
-      .locator('button[title*="Close" i], [data-e2e*="image_viewer"] button')
+      .locator(
+        '[data-e2e*="image_viewer"] button, [role="dialog"] button[title*="Close" i], [role="dialog"] button[aria-label*="Close" i]'
+      )
       .first();
-    if (await viewerClose.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await viewerClose.click();
+    if (await viewerClose.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await viewerClose.click().catch(async () => {
+        await page.keyboard.press('Escape');
+      });
     } else {
       await page.keyboard.press('Escape');
     }

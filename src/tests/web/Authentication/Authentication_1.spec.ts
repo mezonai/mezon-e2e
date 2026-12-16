@@ -312,7 +312,7 @@ test.describe('Authentication - Sign Up, Form Validations, Password Recovery & O
       if (await passwordInput.isVisible({ timeout: 3000 }).catch(() => false)) {
         await passwordInput.fill('Wrong_Password_1234!');
         const submitBtn = page.locator('button[type="submit"], button:has-text("Sign in")').first();
-        if (await submitBtn.isVisible()) {
+        if ((await submitBtn.isVisible()) && (await submitBtn.isEnabled().catch(() => false))) {
           await submitBtn.click();
           await page.waitForTimeout(1000);
         }
