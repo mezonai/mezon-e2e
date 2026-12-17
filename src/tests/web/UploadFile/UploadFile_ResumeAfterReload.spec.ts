@@ -88,10 +88,10 @@ test.describe('Upload file - resume after reload', () => {
       .last();
     await expect(message).toBeVisible({ timeout: 15000 });
     await expect(message).toContainText(fileName, { timeout: 60000 });
+    await expect.poll(() => putAttempts, { timeout: 20000 }).toBeGreaterThanOrEqual(2);
     await expect(
       message.locator('[data-e2e*="uploading"], [aria-label*="uploading" i]')
     ).toHaveCount(0, { timeout: 60000 });
-    expect(putAttempts).toBeGreaterThanOrEqual(2);
   });
 
   test('a pending attachment older than ten minutes is not resumed after reload', async ({

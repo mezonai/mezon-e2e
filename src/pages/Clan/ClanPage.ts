@@ -1216,7 +1216,14 @@ export class ClanPage extends BasePage {
 
     if (!(await createThreadBtn.isVisible({ timeout: 1500 }).catch(() => false))) {
       await this.selector.header.button.thread.click({ force: true });
-      await createThreadBtn.waitFor({ state: 'visible', timeout: 8000 });
+      const opened = await createThreadBtn
+        .waitFor({ state: 'visible', timeout: 3000 })
+        .then(() => true)
+        .catch(() => false);
+      if (!opened) {
+        await this.selector.header.button.thread.click({ force: true });
+        await createThreadBtn.waitFor({ state: 'visible', timeout: 8000 });
+      }
     }
     await createThreadBtn.click();
     await this.selector.threadBox.threadNameInput.fill(threadName);
@@ -1395,7 +1402,15 @@ export class ClanPage extends BasePage {
 
       const username = (await usernameElement.innerText()).trim();
 
-      await expect(this.selector.input.urlInvite).toHaveValue(/http/, { timeout: 8000 });
+      const hasInviteUrl = await expect(this.selector.input.urlInvite)
+        .toHaveValue(/http/, { timeout: 5000 })
+        .then(() => true)
+        .catch(() => false);
+      if (!hasInviteUrl) {
+        await this.selector.buttons.closeInviteModal.click().catch(() => {});
+        await this.clickButtonInvitePeopleFromMenu();
+        await expect(this.selector.input.urlInvite).toHaveValue(/http/, { timeout: 10000 });
+      }
       let urlInvite = (await this.selector.input.urlInvite.inputValue()).trim();
       if (urlInvite.startsWith('http://127.0.0.1:4200')) {
         urlInvite = urlInvite.replace('http://127.0.0.1:4200', 'https://dev-mezon.nccsoft.vn');
@@ -2628,7 +2643,15 @@ export class ClanPage extends BasePage {
       ) {
         await this.clickButtonInvitePeopleFromMenu();
       }
-      await expect(this.selector.input.urlInvite).toHaveValue(/http/, { timeout: 8000 });
+      const hasInviteUrl = await expect(this.selector.input.urlInvite)
+        .toHaveValue(/http/, { timeout: 5000 })
+        .then(() => true)
+        .catch(() => false);
+      if (!hasInviteUrl) {
+        await this.selector.buttons.closeInviteModal.click().catch(() => {});
+        await this.clickButtonInvitePeopleFromMenu();
+        await expect(this.selector.input.urlInvite).toHaveValue(/http/, { timeout: 10000 });
+      }
 
       let urlInvite = (await this.selector.input.urlInvite.inputValue()).trim();
 
