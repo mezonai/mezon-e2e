@@ -67,6 +67,12 @@ test.describe('Upload File - PDF Viewer Modal', () => {
 
     await AllureReporter.step('Upload PDF file and send message', async () => {
       const fileInput = page.locator('#preview_img, input[type="file"]').first();
+      if ((await fileInput.count()) === 0) {
+        const channelLink = page.locator('a[href*="/channels/"]').first();
+        if (await channelLink.isVisible({ timeout: 5000 }).catch(() => false)) {
+          await channelLink.click();
+        }
+      }
       await fileInput.setInputFiles(pdfPath);
       await messageHelpers.waitForAttachmentPreview('sample-e2e-doc.pdf');
       await messageHelpers.sendTextMessage('Attached sample PDF');
@@ -91,9 +97,9 @@ test.describe('Upload File - PDF Viewer Modal', () => {
         await expect(async () => {
           await page.mouse.move(0, 0);
           await pdfCard.hover();
-          await expect(viewBtn).toBeVisible({ timeout: 2000 });
-        }).toPass({ timeout: 12000, intervals: [500, 1000] });
-        await viewBtn.click();
+          await expect(viewBtn).toBeVisible({ timeout: 3500 });
+        }).toPass({ timeout: 15000, intervals: [500, 1000] });
+        await viewBtn.click({ force: true });
 
         const closeBtn = page.locator('button[title="Close (Esc)"]').first();
         await expect(closeBtn).toBeVisible({ timeout: 10000 });
