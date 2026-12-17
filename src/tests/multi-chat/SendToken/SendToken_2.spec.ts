@@ -452,7 +452,7 @@ test.describe('Send Token - Transfer Flow', () => {
       async () => {
         const info = await chooseSenderByBalance(pageA, pageB);
         const note = `e2e detail ${Date.now()}`;
-        const uniqueAmount = Math.max(1000, info.amount - 100);
+        const uniqueAmount = Math.max(1000, info.amount - (101 + Math.floor(Math.random() * 800)));
         await sendTokens(info.senderPage, info.receiverName, uniqueAmount, note);
         return { ...info, amount: uniqueAmount, note };
       }

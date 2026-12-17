@@ -112,7 +112,10 @@ test.describe('Channel Messages - Canvas Access and Voice Channel Join', () => {
     });
     const clanFactory = new ClanFactory();
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.createClan, async () => {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage6, pageA);
+      await clanFactory.setupClan(
+        { ...ClanSetupHelper.configs.channelMessage6, reuseClan: false },
+        pageA
+      );
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
@@ -212,7 +215,10 @@ test.describe('Channel Messages - Canvas Access and Voice Channel Join', () => {
     });
     const clanFactory = new ClanFactory();
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.createClan, async () => {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage6, pageA);
+      await clanFactory.setupClan(
+        { ...ClanSetupHelper.configs.channelMessage6, reuseClan: false },
+        pageA
+      );
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {
@@ -306,7 +312,10 @@ test.describe('Channel Messages - Canvas Access and Voice Channel Join', () => {
     });
     const clanFactory = new ClanFactory();
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.createClan, async () => {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage6, pageA);
+      await clanFactory.setupClan(
+        { ...ClanSetupHelper.configs.channelMessage6, reuseClan: false },
+        pageA
+      );
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.createCanvas, async () => {
@@ -402,7 +411,10 @@ test.describe('Channel Messages - Canvas Access and Voice Channel Join', () => {
 
     const clanFactory = new ClanFactory();
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.createClan, async () => {
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage6, pageA);
+      await clanFactory.setupClan(
+        { ...ClanSetupHelper.configs.channelMessage6, reuseClan: false },
+        pageA
+      );
     });
 
     await AllureReporter.step(CHANNEL_MESSAGE_STEPS.inviteToClan, async () => {

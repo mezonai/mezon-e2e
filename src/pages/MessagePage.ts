@@ -118,7 +118,9 @@ export class MessagePage extends BasePage {
     const maxRetries = 6;
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       await this.openSelectFriendsModal();
-      await this.pickFriends(2, friendIndices);
+      // Escalate friend count on retries when random pairs hit an existing hidden group (code 6)
+      const friendCount = friendIndices ? friendIndices.length : 2 + Math.floor(attempt / 2);
+      await this.pickFriends(friendCount, friendIndices);
       await this.submitCreate();
 
       try {
