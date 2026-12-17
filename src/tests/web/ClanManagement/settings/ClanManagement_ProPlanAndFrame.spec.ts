@@ -7,6 +7,7 @@ import { AuthHelper } from '@/utils/authHelper';
 import { ClanSetupHelper } from '@/utils/clanSetupHelper';
 import { splitDomainAndPath } from '@/utils/domain';
 import joinUrlPaths from '@/utils/joinUrlPaths';
+import { ROUTES } from '@/selectors';
 import { expect, test } from '@playwright/test';
 
 test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', () => {
@@ -179,12 +180,25 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
 
     const profilePage = new ProfilePage(page);
 
-    await AllureReporter.step('Open User Settings -> Profiles -> User Profile', async () => {
-      await clanPage.closeAllModals();
-      await profilePage.openUserSettingProfile();
-      await profilePage.openProfileTab();
-      await profilePage.openUserProfileTab();
-    });
+    await AllureReporter.step(
+      'Switch to Pro account (account1) and open User Profile',
+      async () => {
+        await clanPage.closeAllModals();
+        await AuthHelper.logout(page);
+        const proCredentials = await AuthHelper.setupAuthWithEmailPassword(
+          page,
+          AccountCredentials.account1
+        );
+        await AuthHelper.prepareBeforeTest(
+          page,
+          joinUrlPaths(WEBSITE_CONFIGS.MEZON.baseURL, ROUTES.DIRECT_FRIENDS),
+          proCredentials
+        );
+        await profilePage.openUserSettingProfile();
+        await profilePage.openProfileTab();
+        await profilePage.openUserProfileTab();
+      }
+    );
 
     await AllureReporter.step(
       'Verify Avatar Frame picker renders No frame, Automatic, and 64 Pro frames',
@@ -219,12 +233,25 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
 
     const profilePage = new ProfilePage(page);
 
-    await AllureReporter.step('Open User Settings -> Profiles -> User Profile', async () => {
-      await clanPage.closeAllModals();
-      await profilePage.openUserSettingProfile();
-      await profilePage.openProfileTab();
-      await profilePage.openUserProfileTab();
-    });
+    await AllureReporter.step(
+      'Switch to Pro account (account1) and open User Profile',
+      async () => {
+        await clanPage.closeAllModals();
+        await AuthHelper.logout(page);
+        const proCredentials = await AuthHelper.setupAuthWithEmailPassword(
+          page,
+          AccountCredentials.account1
+        );
+        await AuthHelper.prepareBeforeTest(
+          page,
+          joinUrlPaths(WEBSITE_CONFIGS.MEZON.baseURL, ROUTES.DIRECT_FRIENDS),
+          proCredentials
+        );
+        await profilePage.openUserSettingProfile();
+        await profilePage.openProfileTab();
+        await profilePage.openUserProfileTab();
+      }
+    );
 
     await AllureReporter.step(
       'Toggle No frame and Automatic tiles and verify aria-pressed',
@@ -260,12 +287,25 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
 
     const profilePage = new ProfilePage(page);
 
-    await AllureReporter.step('Open User Settings -> Profiles -> User Profile', async () => {
-      await clanPage.closeAllModals();
-      await profilePage.openUserSettingProfile();
-      await profilePage.openProfileTab();
-      await profilePage.openUserProfileTab();
-    });
+    await AllureReporter.step(
+      'Switch to Pro account (account1) and open User Profile',
+      async () => {
+        await clanPage.closeAllModals();
+        await AuthHelper.logout(page);
+        const proCredentials = await AuthHelper.setupAuthWithEmailPassword(
+          page,
+          AccountCredentials.account1
+        );
+        await AuthHelper.prepareBeforeTest(
+          page,
+          joinUrlPaths(WEBSITE_CONFIGS.MEZON.baseURL, ROUTES.DIRECT_FRIENDS),
+          proCredentials
+        );
+        await profilePage.openUserSettingProfile();
+        await profilePage.openProfileTab();
+        await profilePage.openUserProfileTab();
+      }
+    );
 
     await AllureReporter.step(
       'Verify locked Pro frame tile is disabled and no Save bar appears',
@@ -338,12 +378,25 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
 
     const profilePage = new ProfilePage(page);
 
-    await AllureReporter.step('Open User Settings -> Profiles -> User Profile', async () => {
-      await clanPage.closeAllModals();
-      await profilePage.openUserSettingProfile();
-      await profilePage.openProfileTab();
-      await profilePage.openUserProfileTab();
-    });
+    await AllureReporter.step(
+      'Switch to Pro account (account1) and open User Profile',
+      async () => {
+        await clanPage.closeAllModals();
+        await AuthHelper.logout(page);
+        const proCredentials = await AuthHelper.setupAuthWithEmailPassword(
+          page,
+          AccountCredentials.account1
+        );
+        await AuthHelper.prepareBeforeTest(
+          page,
+          joinUrlPaths(WEBSITE_CONFIGS.MEZON.baseURL, ROUTES.DIRECT_FRIENDS),
+          proCredentials
+        );
+        await profilePage.openUserSettingProfile();
+        await profilePage.openProfileTab();
+        await profilePage.openUserProfileTab();
+      }
+    );
 
     await AllureReporter.step(
       'Verify No frame and Automatic buttons state and keep profile intact',
@@ -465,12 +518,25 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
 
     const profilePage = new ProfilePage(page);
 
-    await AllureReporter.step('Open User Settings -> Profiles -> User Profile', async () => {
-      await clanPage.closeAllModals();
-      await profilePage.openUserSettingProfile();
-      await profilePage.openProfileTab();
-      await profilePage.openUserProfileTab();
-    });
+    await AllureReporter.step(
+      'Switch to Pro account (account1) and open User Profile',
+      async () => {
+        await clanPage.closeAllModals();
+        await AuthHelper.logout(page);
+        const proCredentials = await AuthHelper.setupAuthWithEmailPassword(
+          page,
+          AccountCredentials.account1
+        );
+        await AuthHelper.prepareBeforeTest(
+          page,
+          joinUrlPaths(WEBSITE_CONFIGS.MEZON.baseURL, ROUTES.DIRECT_FRIENDS),
+          proCredentials
+        );
+        await profilePage.openUserSettingProfile();
+        await profilePage.openProfileTab();
+        await profilePage.openUserProfileTab();
+      }
+    );
 
     await AllureReporter.step(
       'Toggle Avatar Frame and verify floating Save Changes bar appears immediately',

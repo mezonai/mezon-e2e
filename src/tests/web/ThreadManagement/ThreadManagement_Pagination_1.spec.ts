@@ -1,20 +1,18 @@
 import { AllureConfig } from '@/config/allure.config';
-import { AccountCredentials, WEBSITE_CONFIGS } from '@/config/environment';
+import { AccountCredentials } from '@/config/environment';
 import { ClanFactory } from '@/data/factories/ClanFactory';
 import { ClanPage } from '@/pages/Clan/ClanPage';
-import { ROUTES } from '@/selectors';
 import { ThreadStatus } from '@/types/clan-page.types';
 import { AllureReporter } from '@/utils/allureHelpers';
 import { AuthHelper } from '@/utils/authHelper';
 import { ClanSetupHelper } from '@/utils/clanSetupHelper';
 import { generateE2eSelector } from '@/utils/generateE2eSelector';
 import generateRandomString from '@/utils/randomString';
-import joinUrlPaths from '@/utils/joinUrlPaths';
 import { expect, test } from '@playwright/test';
 
 test.describe('Thread Management - Pagination, Private Threads, Bounds & Resiliency (TC-TH-02, TC-CI-10, 11)', () => {
+  const clanFactory = new ClanFactory();
   const credentials = AccountCredentials.account7;
-  const directFriendsUrl = joinUrlPaths(WEBSITE_CONFIGS.MEZON.baseURL, ROUTES.DIRECT_FRIENDS);
 
   const sendThreadMessage = async (page: any, text: string) => {
     const threadInput = page.locator('div[class*="mention-input-editor"]').last();
@@ -24,48 +22,20 @@ test.describe('Thread Management - Pagination, Private Threads, Bounds & Resilie
     await page.waitForTimeout(500);
   };
 
+  test.beforeAll(async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await AuthHelper.setupAuthWithEmailPassword(page, credentials);
+    await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage1, page);
+    await context.close();
+  });
+
   test.beforeEach(async ({ page }) => {
     await AllureReporter.addWorkItemLinks({ parrent_issue: '63519' });
     const creds = await AuthHelper.setupAuthWithEmailPassword(page, credentials);
-    await AuthHelper.prepareBeforeTest(page, directFriendsUrl, creds);
+    await AuthHelper.prepareBeforeTest(page, clanFactory.getClanUrl(), creds);
 
     const clanPage = new ClanPage(page);
-    await clanPage.closeAllModals().catch(() => {});
-
-    const firstClan = page
-      .locator(generateE2eSelector('clan_page.side_bar.clan_item'))
-      .or(page.locator('a[href*="/chat/clans/"]'))
-      .first();
-    if (!(await firstClan.isVisible({ timeout: 3000 }).catch(() => false))) {
-      const clanFactory = new ClanFactory();
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage1, page);
-    } else {
-      await firstClan.click({ force: true });
-      await page.waitForLoadState('domcontentloaded');
-    }
-
-    // Select a channel from channel list to reveal channel header controls
-    const channelItem = page
-      .locator(
-        'a[href*="/channels/"], [data-e2e="clan_page-channel_list-item-name"], [data-e2e="clan_page-channel_list-item"]'
-      )
-      .first();
-
-    if (!(await channelItem.isVisible({ timeout: 5000 }).catch(() => false))) {
-      // If landed on /member-safety or clan root, navigate directly to channels
-      await page
-        .locator('a[href*="/channels/"], a:has-text("Channels"), link:has-text("Channels")')
-        .first()
-        .click()
-        .catch(() => {});
-      await page.waitForTimeout(1000);
-    }
-
-    if (await channelItem.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await channelItem.click({ force: true });
-      await page.waitForLoadState('domcontentloaded');
-    }
-
     await clanPage.closeAllModals().catch(() => {});
   });
 
@@ -73,6 +43,16 @@ test.describe('Thread Management - Pagination, Private Threads, Bounds & Resilie
     const clanPage = new ClanPage(page);
     await clanPage.closeAllModals().catch(() => {});
     await AuthHelper.logout(page, false);
+  });
+
+  test.afterAll(async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const creds = await AuthHelper.setupAuthWithEmailPassword(page, credentials);
+    await AuthHelper.prepareBeforeTest(page, clanFactory.getClanUrl(), creds);
+    await clanFactory.cleanupClan(page);
+    await AuthHelper.logout(page, false);
+    await context.close();
   });
 
   test('TC01: Verify creating Public Thread from header button (TC-TH-05)', async ({ page }) => {

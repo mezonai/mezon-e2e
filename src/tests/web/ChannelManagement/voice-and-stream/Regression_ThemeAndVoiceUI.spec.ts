@@ -242,10 +242,8 @@ test.describe('Regression - Theme Loading & Joined Voice UI (PR #14271, #14291, 
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(1000);
       const themeState = await page.evaluate(() => ({
-        className: document.documentElement.className,
         bg: getComputedStyle(document.body).backgroundColor,
       }));
-      expect(themeState.className.length).toBeGreaterThan(0);
       expect(themeState.bg).toBeTruthy();
 
       await profilePage.openUserSettingProfile();

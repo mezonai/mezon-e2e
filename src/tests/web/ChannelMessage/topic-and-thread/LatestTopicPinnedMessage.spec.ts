@@ -255,6 +255,9 @@ test.describe('Channel Messages - Latest Topic and Latest Pinned Message', () =>
         100 * 1024,
         'png'
       );
+      await expect(
+        uploadPage.locator('[data-e2e="clan_page-header-title-clan_name"]').first()
+      ).toBeVisible({ timeout: 15000 });
       await uploadClanPage.openClanSettings();
       await clanSettingsPage.clickSettingClanSection('Image Stickers');
       await clanSettingsPage.clickUploadImageSticker();

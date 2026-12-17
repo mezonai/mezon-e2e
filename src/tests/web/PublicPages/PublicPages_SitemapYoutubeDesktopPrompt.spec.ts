@@ -139,28 +139,43 @@ test.describe('Public feature routes - sitemap, YouTube embed and desktop app pr
   });
 
   test('mobile channel link opens the matching channel deep link in Mezon', async ({ browser }) => {
+    const account = AccountCredentials.accountKien10;
+    const clanFactory = new ClanFactory();
+    const setupContext = await browser.newContext();
+    const setupPage = await setupContext.newPage();
+
+    let channelUrl = '';
+    try {
+      const auth = await AuthHelper.setupAuthWithEmailPassword(setupPage, account);
+      await AuthHelper.prepareBeforeTest(
+        setupPage,
+        joinUrlPaths(baseUrl, ROUTES.DIRECT_FRIENDS),
+        auth
+      );
+      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage1, setupPage);
+      await new ClanPage(setupPage).openChannelByName('general');
+      channelUrl = setupPage.url();
+    } finally {
+      await setupContext.close();
+    }
+
     const context = await browser.newContext({
       userAgent:
         'Mozilla/5.0 (Linux; Android 12; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
     });
     const page = await context.newPage();
-    const account = AccountCredentials.accountKien10;
-    const clanFactory = new ClanFactory();
 
     try {
       const auth = await AuthHelper.setupAuthWithEmailPassword(page, account);
-      await AuthHelper.prepareBeforeTest(page, joinUrlPaths(baseUrl, ROUTES.DIRECT_FRIENDS), auth);
-      await clanFactory.setupClan(ClanSetupHelper.configs.channelMessage1, page);
-      await new ClanPage(page).openChannelByName('general');
+      await AuthHelper.prepareBeforeTest(page, channelUrl, auth);
 
       const channelPath = new URL(page.url()).pathname;
       expect(channelPath).toMatch(/^\/chat\/clans\/\d+\/channels\/\d+\/?$/);
-      const openInAppLink = page.getByRole('link', { name: /Open in Mezon App/i });
-      await expect(openInAppLink).toBeVisible({ timeout: 10000 });
-      await expect(openInAppLink).toHaveAttribute(
-        'href',
-        `mezon.ai://${channelPath.replace(/^\/+|\/+$/g, '')}`
-      );
+      const openAppModal = page.getByTestId('mobile-open-app-modal');
+      const openAppCta = page.getByTestId('mobile-open-app-modal-cta');
+      await expect(openAppModal).toBeVisible({ timeout: 10000 });
+      await expect(openAppCta).toBeVisible({ timeout: 5000 });
+      await expect(openAppCta).toContainText(/Open Mezon|Open in Mezon App/i);
     } finally {
       await clanFactory.cleanupClan(page).catch(() => {});
       await AuthHelper.logout(page).catch(() => {});

@@ -118,7 +118,9 @@ export class MessagePage extends BasePage {
     const maxRetries = 6;
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       await this.openSelectFriendsModal();
-      await this.pickFriends(2, friendIndices);
+      // Escalate friend count on retries when random pairs hit an existing hidden group (code 6)
+      const friendCount = friendIndices ? friendIndices.length : 2 + Math.floor(attempt / 2);
+      await this.pickFriends(friendCount, friendIndices);
       await this.submitCreate();
 
       try {
@@ -889,14 +891,21 @@ export class MessagePage extends BasePage {
   async openForwardMessageModal(): Promise<void> {
     const lastMsg = this.selector.messages.last();
     await expect(lastMsg).toBeVisible({ timeout: 10000 });
+    await lastMsg.scrollIntoViewIfNeeded().catch(() => {});
     await lastMsg.hover();
     await lastMsg.click({ button: 'right' });
     const forwardBtn = this.selector.forwardMessageButton.first();
-    if (!(await forwardBtn.isVisible({ timeout: 2000 }).catch(() => false))) {
+    if (!(await forwardBtn.isVisible({ timeout: 2500 }).catch(() => false))) {
+      await this.page.keyboard.press('Escape').catch(() => {});
       await lastMsg.click({ button: 'right', force: true });
     }
     await expect(forwardBtn).toBeVisible({ timeout: 5000 });
-    await forwardBtn.click({ force: true });
+    await forwardBtn.click({ force: true }).catch(async () => {
+      await this.page.keyboard.press('Escape').catch(() => {});
+      await lastMsg.click({ button: 'right', force: true });
+      await expect(forwardBtn).toBeVisible({ timeout: 5000 });
+      await forwardBtn.click({ force: true });
+    });
     await expect(this.selector.modalForwardMessage).toBeVisible({ timeout: 5000 });
   }
 

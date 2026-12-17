@@ -102,9 +102,14 @@ test.describe('Channel Messages - Clipboard & Message Actions (PR #14368)', () =
     });
     const expectedUrl = (await clanPage.selector.input.urlInvite.inputValue()).trim();
 
-    const copyBtn = page
-      .locator('[role="dialog"], div.fixed.inset-0')
-      .getByRole('button', { name: /^Copy$/i })
+    const copyBtn = clanPage.selector.input.urlInvite
+      .locator('xpath=following-sibling::button[1]')
+      .or(
+        page
+          .locator('[role="dialog"], div.fixed.inset-0')
+          .getByRole('button', { name: /^Copy$/i })
+          .first()
+      )
       .first();
     await expect(copyBtn).toBeVisible({ timeout: 5000 });
     await copyBtn.click();

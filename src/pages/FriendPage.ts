@@ -137,8 +137,18 @@ export class FriendPage extends BasePage {
   async verifySentRequestToast(): Promise<void> {
     const sentToast = this.toasts.success.filter({ hasText: SUCCESS_MESSAGE });
     const acceptedToast = this.toasts.success.filter({ hasText: ACCEPTED_MESSAGE });
-    await expect(sentToast.or(acceptedToast).first()).toBeVisible({ timeout: 10000 });
-    if (await sentToast.first().isVisible()) return;
+    await sentToast
+      .or(acceptedToast)
+      .first()
+      .waitFor({ state: 'visible', timeout: 5000 })
+      .catch(() => undefined);
+    if (
+      await sentToast
+        .first()
+        .isVisible()
+        .catch(() => false)
+    )
+      return;
 
     // A reciprocal request or fast acceptance can replace the sent notification.
     // Confirm the requested user is a friend rather than trusting an unrelated toast.
