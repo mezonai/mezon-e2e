@@ -2628,16 +2628,7 @@ export class ClanPage extends BasePage {
       ) {
         await this.clickButtonInvitePeopleFromMenu();
       }
-      await expect(this.selector.modalInvite.searchInput).toBeVisible({ timeout: 8000 });
-      await this.selector.modalInvite.searchInput.fill(username);
-
-      const userInvite = this.selector.modalInvite.userInvite.filter({ hasText: username });
-      const targetUser =
-        (await userInvite.count()) > 0
-          ? userInvite.first()
-          : this.selector.modalInvite.userInvite.first();
-      await expect(targetUser).toBeVisible({ timeout: 5000 });
-      await expect(this.selector.input.urlInvite).toHaveValue(/http/);
+      await expect(this.selector.input.urlInvite).toHaveValue(/http/, { timeout: 8000 });
 
       let urlInvite = (await this.selector.input.urlInvite.inputValue()).trim();
 

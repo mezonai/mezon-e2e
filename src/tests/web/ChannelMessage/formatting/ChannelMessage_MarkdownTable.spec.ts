@@ -242,12 +242,18 @@ test.describe('Channel Messages - Markdown Table Rendering', () => {
         '[data-e2e="chat-direct_message-chat_item-username"], [data-e2e="chat-direct_message-chat_item-group_name"]'
       )
       .first();
-    if (!(await firstDm.isVisible({ timeout: 5000 }).catch(() => false))) {
-      test.skip(true, 'No existing DM conversation available for account2');
-      return;
+    if (await firstDm.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await firstDm.click();
+    } else {
+      const firstFriend = page
+        .locator('[data-e2e="chat-direct_message-friend_list-all_friend"]')
+        .first();
+      if (!(await firstFriend.isVisible({ timeout: 5000 }).catch(() => false))) {
+        test.skip(true, 'No existing DM conversation or friend available for account2');
+        return;
+      }
+      await firstFriend.click();
     }
-
-    await firstDm.click();
     const messageHelper = new MessageTestHelpers(page);
     const unique = Date.now().toString(36).slice(-4);
     const dmCell = `DMItem-${unique}`;

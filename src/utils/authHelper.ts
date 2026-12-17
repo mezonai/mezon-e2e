@@ -529,17 +529,31 @@ export class AuthHelper {
       if (authData.origins && authData.origins.length > 0) {
         const originData = authData.origins[0];
         if (originData.localStorage && Array.isArray(originData.localStorage)) {
-          await page.addInitScript(storageItems => {
-            for (const item of storageItems) {
+          const targetOrigin = typeof originData.origin === 'string' ? originData.origin : '';
+          await page.addInitScript(
+            ({ storageItems, expectedOrigin }) => {
+              if (!window.location.origin || window.location.origin === 'null') return;
+              if (expectedOrigin && window.location.origin !== expectedOrigin) return;
               try {
-                window.localStorage.setItem(item.name, item.value);
+                // Inject once per tab session so page.reload() preserves in-test localStorage changes
+                if (window.sessionStorage.getItem('__e2e_ls_injected') === '1') return;
+                window.sessionStorage.setItem('__e2e_ls_injected', '1');
               } catch {}
-            }
-          }, originData.localStorage);
+              for (const item of storageItems) {
+                try {
+                  window.localStorage.setItem(item.name, item.value);
+                } catch {}
+              }
+            },
+            { storageItems: originData.localStorage, expectedOrigin: targetOrigin }
+          );
 
           if (page.url() !== 'about:blank' && page.url().includes('mezon')) {
             await page
               .evaluate(storageItems => {
+                try {
+                  window.sessionStorage.setItem('__e2e_ls_injected', '1');
+                } catch {}
                 for (const item of storageItems) {
                   try {
                     window.localStorage.setItem(item.name, item.value);
