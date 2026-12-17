@@ -75,11 +75,13 @@ test.describe('User Settings - Shortcuts Modal, Show Pro Badge, Contact Reminder
     await profilePage.openProfileTab();
     await profilePage.openUserProfileTab();
 
-    const showProBadgeSwitch = page
-      .locator('[data-e2e="user_setting-profile-user_profile-switch-show_pro_badge"]')
+    const showProBadgeControl = page
+      .locator(
+        '[data-e2e="user_setting-profile-user_profile-select-name_badge"], [data-e2e="user_setting-profile-user_profile-switch-show_pro_badge"]'
+      )
       .first();
-    await showProBadgeSwitch.scrollIntoViewIfNeeded();
-    await expect(showProBadgeSwitch).toBeVisible({ timeout: 10000 });
+    await showProBadgeControl.scrollIntoViewIfNeeded();
+    await expect(showProBadgeControl).toBeVisible({ timeout: 10000 });
   });
 
   test('TC03: Verify ContactLinkReminder bar appears when phone is missing and can be dismissed (PR #14382)', async ({
