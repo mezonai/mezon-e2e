@@ -2,11 +2,66 @@ import { AccountCredentials, WEBSITE_CONFIGS } from '@/config/environment';
 import { ROUTES } from '@/selectors';
 import { AuthHelper } from '@/utils/authHelper';
 import { generateE2eSelector } from '@/utils/generateE2eSelector';
-import { MessageTestHelpers } from '@/utils/messageHelpers';
 import joinUrlPaths from '@/utils/joinUrlPaths';
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
-test.describe('Friends page - least interacted and descending name sort options', () => {
+async function selectSortOption(
+  page: Page,
+  sortButton: Locator,
+  optionPattern: RegExp
+): Promise<void> {
+  await sortButton.click();
+  const option = page.getByRole('radio').filter({ hasText: optionPattern }).first();
+  await expect(option).toBeVisible({ timeout: 5000 });
+  await option.click();
+
+  await expect(sortButton).toHaveAttribute('aria-expanded', 'false');
+  await sortButton.click();
+  await expect(page.getByRole('radio').filter({ hasText: optionPattern }).first()).toHaveAttribute(
+    'aria-checked',
+    'true'
+  );
+  await sortButton.click();
+}
+
+async function getSortableOthersNames(page: Page): Promise<string[]> {
+  const friendRowSelector = generateE2eSelector('chat.direct_message.friend_list.all_friend');
+  const displayNameSelector = generateE2eSelector('base_profile.display_name');
+  await page
+    .locator(friendRowSelector)
+    .first()
+    .waitFor({ state: 'visible', timeout: 5000 })
+    .catch(() => undefined);
+
+  return page.evaluate(
+    ({ rowSel, nameSel }) => {
+      const rows = Array.from(document.querySelectorAll<HTMLElement>(rowSel));
+      if (rows.length === 0) return [];
+
+      const listRoot = rows[0].closest('.thread-scroll') ?? document.body;
+      const othersHeader = Array.from(listRoot.querySelectorAll<HTMLElement>('div, span, p')).find(
+        el =>
+          el.children.length === 0 && /^(Other friends|Others)$/i.test(el.textContent?.trim() ?? '')
+      );
+
+      const targetRows = othersHeader
+        ? rows.filter(
+            row =>
+              Boolean(
+                othersHeader.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING
+              ) && !othersHeader.contains(row)
+          )
+        : rows;
+
+      return targetRows
+        .map(row => row.querySelector<HTMLElement>(nameSel)?.innerText.trim() ?? '')
+        .filter(Boolean);
+    },
+    { rowSel: friendRowSelector, nameSel: displayNameSelector }
+  );
+}
+
+test.describe('Friends page - recent and name sort options (PR #14405)', () => {
   const credentials = AccountCredentials.accountKien10;
   const friendsUrl = joinUrlPaths(WEBSITE_CONFIGS.MEZON.baseURL, ROUTES.DIRECT_FRIENDS);
 
@@ -19,105 +74,30 @@ test.describe('Friends page - least interacted and descending name sort options'
     await AuthHelper.logout(page);
   });
 
-  test('least interacted sort can be selected and remains selected after the menu closes', async ({
+  test('name-asc and recent sort options can be selected and remain selected after the menu closes', async ({
     page,
   }) => {
     await page.goto(friendsUrl, { waitUntil: 'domcontentloaded' });
 
     const sortButton = page.locator('[data-e2e="friend_page-button-sort"]');
     await expect(sortButton).toBeVisible({ timeout: 10000 });
-
-    // Create a controlled interaction order with two existing friends. Least-interacted
-    // reverses their direct-message order, so the older interaction must appear first.
-    await sortButton.click();
-    await page
-      .getByRole('radio')
-      .filter({ hasText: /^Recent$|Friends with Recent Interaction/i })
-      .first()
-      .click();
-
-    const friendRows = page.locator(
-      generateE2eSelector('chat.direct_message.friend_list.all_friend')
-    );
-    await friendRows
-      .first()
-      .waitFor({ state: 'visible', timeout: 5000 })
-      .catch(() => undefined);
-    if ((await friendRows.count()) === 0) {
-      test.skip(true, 'Sorting order needs at least two confirmed friends.');
-    }
-    const interactionTargets: string[] = [];
-    for (let index = 0; index < (await friendRows.count()); index += 1) {
-      const row = friendRows.nth(index);
-      if ((await row.locator('button').count()) < 2) continue;
-      const name = (
-        await row.locator(generateE2eSelector('base_profile.display_name')).innerText()
-      ).trim();
-      if (name && !interactionTargets.includes(name)) interactionTargets.push(name);
-      if (interactionTargets.length === 2) break;
-    }
-    test.skip(interactionTargets.length < 2, 'Sorting order needs at least two confirmed friends.');
-    expect(interactionTargets).toHaveLength(2);
-
-    const messageHelpers = new MessageTestHelpers(page);
-    for (const name of interactionTargets) {
-      const row = friendRows.filter({ hasText: name }).first();
-      await expect(row).toBeVisible();
-      await row.locator('div.cursor-pointer').first().click();
-      await expect(page.locator(generateE2eSelector('mention.input')).first()).toBeVisible({
-        timeout: 10000,
-      });
-      await messageHelpers.sendTextMessage(`FriendSort_${Date.now().toString(36)}_${name}`);
-      await page.goto(friendsUrl, { waitUntil: 'domcontentloaded' });
-      await expect(sortButton).toBeVisible({ timeout: 10000 });
-    }
-
     await sortButton.click();
 
-    const leastOption = page.getByRole('radio').filter({ hasText: /least/i });
-    await expect(leastOption).toBeVisible();
-    await leastOption.click();
-
-    await expect(sortButton).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByRole('radio').filter({ hasText: /least/i })).toHaveCount(0);
+    await expect(
+      page.getByRole('radio').filter({ hasText: /Friends with Recent Interaction/i })
+    ).toBeVisible();
+    await expect(page.getByRole('radio').filter({ hasText: /Name \(A.?Z\)/i })).toBeVisible();
+    await expect(page.getByRole('radio').filter({ hasText: /Name \(Z.?A\)/i })).toBeVisible();
     await sortButton.click();
-    await expect(page.getByRole('radio').filter({ hasText: /least/i })).toHaveAttribute(
-      'aria-checked',
-      'true'
-    );
-    await sortButton.click();
-    await expect(page.getByText(/^Recent$|^Others$/i)).toHaveCount(0);
 
-    const list = friendRows
-      .first()
-      .locator('xpath=ancestor::div[contains(@class, "thread-scroll")][1]');
-    const dimensions = await list.evaluate(element => ({
-      scrollHeight: element.scrollHeight,
-      clientHeight: element.clientHeight,
-    }));
-    const positions = new Map<string, number>();
-    const step = Math.max(100, dimensions.clientHeight - 80);
-    for (let top = 0; top <= dimensions.scrollHeight; top += step) {
-      await list.evaluate((element, scrollTop) => {
-        element.scrollTop = scrollTop;
-      }, top);
-      await page.waitForTimeout(80);
-      const visibleRows = await friendRows.evaluateAll(elements =>
-        elements.map(element => ({
-          name: element
-            .querySelector<HTMLElement>('[data-e2e="base_profile-display_name"]')
-            ?.innerText.trim(),
-          index: Number(element.closest('[data-index]')?.getAttribute('data-index')),
-        }))
-      );
-      for (const row of visibleRows) {
-        if (row.name && interactionTargets.includes(row.name)) positions.set(row.name, row.index);
-      }
+    await selectSortOption(page, sortButton, /Name \(A.?Z\)/i);
+    const ascNames = await getSortableOthersNames(page);
+    if (ascNames.length >= 2) {
+      expect(ascNames).toEqual([...ascNames].sort((a, b) => a.localeCompare(b)));
     }
-    const olderInteractionPosition = positions.get(interactionTargets[0]);
-    const newerInteractionPosition = positions.get(interactionTargets[1]);
-    expect(olderInteractionPosition).toBeDefined();
-    expect(newerInteractionPosition).toBeDefined();
-    expect(olderInteractionPosition!).toBeLessThan(newerInteractionPosition!);
+
+    await selectSortOption(page, sortButton, /Friends with Recent Interaction/i);
   });
 
   test('name-desc sort can be selected and remains selected after the menu closes', async ({
@@ -126,29 +106,14 @@ test.describe('Friends page - least interacted and descending name sort options'
     await page.goto(friendsUrl, { waitUntil: 'domcontentloaded' });
 
     const sortButton = page.locator('[data-e2e="friend_page-button-sort"]');
-    const friends = page
-      .locator(generateE2eSelector('chat.direct_message.friend_list.all_friend'))
-      .locator(generateE2eSelector('base_profile.display_name'));
     await expect(sortButton).toBeVisible({ timeout: 10000 });
-    await sortButton.click();
 
-    const descendingOption = page.getByRole('radio').filter({ hasText: /descending|z.*a/i });
-    await expect(descendingOption).toBeVisible();
-    await descendingOption.click();
+    await selectSortOption(page, sortButton, /descending|Name \(Z.?A\)/i);
 
-    await expect(sortButton).toHaveAttribute('aria-expanded', 'false');
-    await sortButton.click();
-    await expect(page.getByRole('radio').filter({ hasText: /descending|z.*a/i })).toHaveAttribute(
-      'aria-checked',
-      'true'
-    );
-    await sortButton.click();
-    const displayedNames = (await friends.allTextContents())
-      .map(name => name.trim())
-      .filter(Boolean);
+    const displayedNames = await getSortableOthersNames(page);
     test.skip(
       displayedNames.length < 2,
-      'At least two friend rows are needed to compare sort order.'
+      'At least two friend rows in Others section are needed to compare sort order.'
     );
     expect(displayedNames).toEqual([...displayedNames].sort((a, b) => b.localeCompare(a)));
   });
