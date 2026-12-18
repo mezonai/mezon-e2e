@@ -280,9 +280,14 @@ test.describe('Authentication - Sign Up, Form Validations, Password Recovery & O
     `);
 
     await AllureReporter.step('Fill email without domain', async () => {
+      const switchPassword = page.locator(SWITCH_PASSWORD_SELECTOR).first();
+      if (await switchPassword.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await switchPassword.click();
+      }
       const emailInput = page
         .locator('#inputIdentifier, input#inputEmail, input[type="email"]')
         .first();
+      await expect(emailInput).toBeVisible({ timeout: 5000 });
       await emailInput.fill('user@');
       await page.keyboard.press('Tab');
       await page.waitForTimeout(300);
@@ -460,7 +465,8 @@ test.describe('Authentication - Sign Up, Form Validations, Password Recovery & O
 
     await AllureReporter.step('Verify QR code element on sign in screen', async () => {
       const qrCode = page
-        .locator('canvas, svg[class*="qr"], img[alt*="QR"], div:has-text("Log in with QR Code")')
+        .getByRole('heading', { name: /Log in with QR Code|Đăng nhập bằng mã QR/i })
+        .or(page.locator('canvas:visible, svg[class*="qr"]:visible, img[alt*="QR"]:visible'))
         .first();
       await expect(qrCode).toBeVisible({ timeout: 5000 });
     });

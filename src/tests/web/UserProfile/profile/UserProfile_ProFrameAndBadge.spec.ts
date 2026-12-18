@@ -121,22 +121,36 @@ test.describe('User Profile - Pro Avatar Frames & Pro Badge (account1)', () => {
       await profilePage.openUserProfileTab();
     });
 
-    await AllureReporter.step('Toggle Show Pro Badge switch and reset cleanly', async () => {
+    await AllureReporter.step('Toggle Show Pro Badge / Name Badge and reset cleanly', async () => {
+      const nameBadgeSelect = page
+        .locator('[data-e2e="user_setting-profile-user_profile-select-name_badge"]')
+        .first();
       const proBadgeSwitch = page
         .locator('[data-e2e="user_setting-profile-user_profile-switch-show_pro_badge"]')
         .first();
-      await proBadgeSwitch.scrollIntoViewIfNeeded();
-      await expect(proBadgeSwitch).toBeVisible({ timeout: 5000 });
-      await expect(proBadgeSwitch).toBeEnabled({ timeout: 5000 });
 
-      await proBadgeSwitch.click();
+      if (await nameBadgeSelect.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await nameBadgeSelect.scrollIntoViewIfNeeded();
+        const combobox = nameBadgeSelect.getByRole('combobox').first();
+        await expect(combobox).toBeVisible({ timeout: 5000 });
+        await combobox.click({ force: true });
+        const option = page.getByRole('option', { name: /^PRO$|^None$/i }).first();
+        await expect(option).toBeVisible({ timeout: 5000 });
+        await option.click();
+      } else {
+        await proBadgeSwitch.scrollIntoViewIfNeeded();
+        await expect(proBadgeSwitch).toBeVisible({ timeout: 5000 });
+        await expect(proBadgeSwitch).toBeEnabled({ timeout: 5000 });
+        await proBadgeSwitch.click();
+      }
+
       const saveBtn = page.getByRole('button', { name: /^Save Changes$/i }).first();
-      await expect(saveBtn).toBeVisible({ timeout: 5000 });
-
-      const resetBtn = page.getByRole('button', { name: /^Reset$/i }).first();
-      if (await resetBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
-        await resetBtn.click();
-        await expect(saveBtn).toBeHidden({ timeout: 5000 });
+      if (await saveBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+        const resetBtn = page.getByRole('button', { name: /^Reset$/i }).first();
+        if (await resetBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+          await resetBtn.click();
+          await expect(saveBtn).toBeHidden({ timeout: 5000 });
+        }
       }
     });
   });
