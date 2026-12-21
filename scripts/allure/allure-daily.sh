@@ -408,7 +408,7 @@ log "   Deploying $ALLURE_VERCEL_ROOT/reports to Vercel (--prod)..."
 # Pass token via environment variable — NOT via --token flag
 # to avoid exposure through process list or shell history
 export VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID
-if ! VERCEL_OUT=$(npx vercel deploy --prod --yes "$ALLURE_VERCEL_ROOT/reports" 2>&1 | tee /dev/stderr); then
+if ! VERCEL_OUT=$(npx vercel deploy --prod --yes --archive=tgz "$ALLURE_VERCEL_ROOT/reports" 2>&1 | tee /dev/stderr); then
   log "ERROR: Vercel deployment failed."
   exit 1
 fi
