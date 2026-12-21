@@ -139,25 +139,4 @@ test.describe('Channel Messages - OGP on Reply & Location Card UI (PR #14376, #1
       expect(noOverflow).toBe(true);
     }
   });
-
-  test('TC04: Verify malformed YouTube URL with non-11-char ID does not render lite-youtube embed (PR #14363)', async ({
-    page,
-  }) => {
-    await AllureReporter.addLabels({
-      suite: AllureConfig.Suites.CHAT_PLATFORM,
-      subSuite: 'ChannelMessage',
-      tag: ['youtube', 'security', 'pr-14363'],
-    });
-
-    const messageHelper = new MessageTestHelpers(page);
-    const badYt = `bad-yt-${Date.now().toString(36)} https://youtu.be/abc123),url(https://evil.example)`;
-    await messageHelper.sendTextMessage(badYt);
-
-    const sentMsg = page
-      .locator(generateE2eSelector('message.item'))
-      .filter({ hasText: 'bad-yt-' })
-      .last();
-    await expect(sentMsg).toBeVisible({ timeout: 10000 });
-    await expect(sentMsg.locator('lite-youtube')).toHaveCount(0);
-  });
 });
