@@ -33,6 +33,7 @@ const getHostResolverArgs = (): string[] => {
     devHostIp ? `MAP dev-mezon.nccsoft.vn ${devHostIp}` : '',
     devHostIp ? `MAP dev-mezon-sock.nccsoft.vn ${devHostIp}` : '',
     devMmnHostIp ? `MAP dev-mmn.nccsoft.vn ${devMmnHostIp}` : '',
+    devMmnHostIp ? `MAP shorten-dev.nccsoft.vn ${devMmnHostIp}` : '',
     sfuHostIp ? `MAP test-sfu.nccsoft.vn ${sfuHostIp}` : '',
   ].filter(Boolean);
 
