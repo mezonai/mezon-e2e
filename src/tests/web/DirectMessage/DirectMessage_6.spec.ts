@@ -1,6 +1,7 @@
 import { AllureConfig, TestSetups } from '@/config/allure.config';
 import { AccountCredentials, MEZON_DEV } from '@/config/environment';
 import { ROUTES } from '@/selectors';
+import { MessagePage } from '@/pages/MessagePage';
 import { AllureReporter } from '@/utils/allureHelpers';
 import { AuthHelper } from '@/utils/authHelper';
 import joinUrlPaths from '@/utils/joinUrlPaths';
@@ -41,21 +42,8 @@ test.describe('Direct Messages - E2EE PIN Setup, Validation, Unlock & Abort Safe
     `);
 
     await AllureReporter.step('Navigate to DM conversations list', async () => {
-      const dmItem = page
-        .locator(
-          '[data-e2e="chat_direct_message_chat_list"], [data-e2e*="chat_list"], [data-e2e*="friend_item"]'
-        )
-        .first();
-      if (await dmItem.isVisible({ timeout: 5000 }).catch(() => false)) {
-        await dmItem.click();
-      } else {
-        // Fallback: click first friend in friend list
-        const friendItem = page.locator('[data-e2e*="all_friend"]').first();
-        if (await friendItem.isVisible({ timeout: 5000 }).catch(() => false)) {
-          await friendItem.click();
-        }
-      }
-      await page.waitForTimeout(1000);
+      const messagePage = new MessagePage(page);
+      await messagePage.createDM();
     });
 
     await AllureReporter.step(
@@ -107,20 +95,8 @@ test.describe('Direct Messages - E2EE PIN Setup, Validation, Unlock & Abort Safe
     `);
 
     await AllureReporter.step('Open DM conversation and check lock/unlock state', async () => {
-      const dmItem = page
-        .locator(
-          '[data-e2e="chat_direct_message_chat_list"], [data-e2e*="chat_list"], [data-e2e*="friend_item"]'
-        )
-        .first();
-      if (await dmItem.isVisible({ timeout: 5000 }).catch(() => false)) {
-        await dmItem.click();
-      } else {
-        const friendItem = page.locator('[data-e2e*="all_friend"]').first();
-        if (await friendItem.isVisible({ timeout: 5000 }).catch(() => false)) {
-          await friendItem.click();
-        }
-      }
-      await page.waitForTimeout(1000);
+      const messagePage = new MessagePage(page);
+      await messagePage.createDM();
 
       const unlockModal = page
         .locator('div[role="dialog"]:has-text("PIN"), div[role="dialog"]:has-text("E2EE")')
@@ -144,7 +120,7 @@ test.describe('Direct Messages - E2EE PIN Setup, Validation, Unlock & Abort Safe
     await AllureReporter.step('Verify conversation container is intact (Case 88)', async () => {
       const chatContainer = page
         .locator(
-          '[data-e2e*="mention_input"], [data-e2e*="mention.input"], div[contenteditable="true"], div[role="textbox"], textarea'
+          '[data-e2e="mention-input"], [data-e2e*="mention_input"], [data-e2e*="mention.input"], div[contenteditable="true"], div[role="textbox"], textarea'
         )
         .first();
       await expect(chatContainer).toBeVisible({ timeout: 10000 });

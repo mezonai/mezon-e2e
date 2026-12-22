@@ -2693,6 +2693,11 @@ export class ClanPage extends BasePage {
       .locator('button')
       .filter({ hasText: /Join|Accept|Tham gia/i })
       .first();
+    await joinBtn
+      .or(this.selector.buttons.clanName)
+      .first()
+      .waitFor({ state: 'visible', timeout: 10000 })
+      .catch(() => {});
     if (await joinBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
       await joinBtn.click();
       await expect(this.selector.buttons.clanName)

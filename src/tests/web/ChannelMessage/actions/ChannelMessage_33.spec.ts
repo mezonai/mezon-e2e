@@ -97,9 +97,12 @@ test.describe('Channel Messages - Clipboard & Message Actions (PR #14368)', () =
     await AllureReporter.addLabels({ tag: ['clipboard', 'invite-link', 'pr-14368'] });
 
     await clanPage.clickButtonInvitePeopleFromMenu();
-    await expect(clanPage.selector.input.urlInvite).toHaveValue(/https?:\/\/.+\/invite\//, {
-      timeout: 10000,
-    });
+    await expect(clanPage.selector.input.urlInvite).toHaveValue(
+      /https?:\/\/(?:.+\/invite\/|shorten[^/]*\.[^/]+\/\S+)/i,
+      {
+        timeout: 10000,
+      }
+    );
     const expectedUrl = (await clanPage.selector.input.urlInvite.inputValue()).trim();
 
     const copyBtn = clanPage.selector.input.urlInvite

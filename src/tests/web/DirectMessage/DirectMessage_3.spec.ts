@@ -105,6 +105,10 @@ test.describe('Direct Messages - Conversations, Groups, Pins, and Membership', (
 
     await AllureReporter.addParameter('messageText', messageText);
 
+    await AllureReporter.step('Open a direct message conversation', async () => {
+      await messagePage.createDM();
+    });
+
     await AllureReporter.step(`Send message: ${messageText}`, async () => {
       await messagePage.sendMessage(messageText);
     });

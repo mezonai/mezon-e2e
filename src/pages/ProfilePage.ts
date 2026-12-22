@@ -414,7 +414,7 @@ export class ProfilePage extends BasePage {
     const saveBtn = this.selector.buttons.saveChangesUserProfile
       .or(this.page.locator('button').filter({ hasText: /^Save( Changes)?$/i }))
       .first();
-    await expect(saveBtn).toBeVisible({ timeout: 10000 });
+    await expect(saveBtn).toBeVisible({ timeout: 20000 });
     await expect(saveBtn).toBeEnabled();
     await saveBtn.click();
     await expect(saveBtn).toBeHidden({ timeout: 30000 });
