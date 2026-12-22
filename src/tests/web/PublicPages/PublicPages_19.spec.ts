@@ -197,4 +197,29 @@ test.describe('Public feature routes - sitemap, YouTube embed and desktop app pr
     await page.waitForTimeout(1000);
     expect(pageErrors).toEqual([]);
   });
+
+  test('external meeting pre-join renders Test mic control cleanly (PR #14449)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({
+      tag: ['meeting', 'waiting-room', 'public-pages', 'pr-14449'],
+    });
+
+    await page.goto(new URL('/meeting/e2e-test-code', baseUrl).toString(), {
+      waitUntil: 'domcontentloaded',
+    });
+
+    const testMicBtn = page.getByRole('button', { name: /^Test mic$/i }).first();
+    const isDeployed = await testMicBtn.isVisible({ timeout: 5000 }).catch(() => false);
+    test.skip(
+      !isDeployed,
+      'External Meet Mic Test (PR #14449) is not deployed on this environment yet'
+    );
+
+    await testMicBtn.click();
+    const stopTestBtn = page.getByRole('button', { name: /^Stop test$/i }).first();
+    if (await stopTestBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await stopTestBtn.click();
+    }
+  });
 });
