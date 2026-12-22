@@ -33,20 +33,10 @@ test.describe('Blocked Users - Restricted DM Header Actions', () => {
     const friendPageA = new FriendPage(pageA);
     const friendPageB = new FriendPage(pageB);
 
-    await Promise.allSettled([
-      friendPageA.unblockFriend(userNameB),
-      friendPageB.unblockFriend(userNameA),
-    ]);
-    await FriendHelper.cleanupMutualFriendRelationships(
-      friendPageA,
-      friendPageB,
-      userNameA,
-      userNameB
-    );
     await test.step('Establish friendship between users', async () => {
-      await friendPageA.sendFriendRequestToUser(userNameB);
-      await friendPageB.acceptFirstFriendRequest();
-      await friendPageA.assertAllFriend(userNameB);
+      await FriendHelper.ensureMutualFriends(friendPageA, friendPageB, userNameA, userNameB, {
+        skipCreateDM: true,
+      });
     });
   });
   test.afterEach(async ({ dual }) => {
