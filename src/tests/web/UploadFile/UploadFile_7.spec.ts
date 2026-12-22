@@ -104,8 +104,15 @@ test.describe('File Uploads - Edit and Delete Emoji and Image Stickers', () => {
       return 0;
     }
     await expect(clanCategory).toBeVisible({ timeout: 10000 });
-    await clanCategory.click();
     const stickers = targetPage.locator('img[alt="sticker"]');
+    if (
+      !(await stickers
+        .first()
+        .isVisible({ timeout: 2000 })
+        .catch(() => false))
+    ) {
+      await clanCategory.click();
+    }
     if (
       allowEmpty &&
       !(await stickers
@@ -263,10 +270,10 @@ test.describe('File Uploads - Edit and Delete Emoji and Image Stickers', () => {
       await uploadImageSticker(clanPage, clanSettingsPage, stickerName);
       await clanPage.closeSettingsClanIfOpen();
 
-      const openPickerAndReadClanStickerCount = async () => {
+      const openPickerAndReadClanStickerCount = async (allowEmpty = false) => {
         await memberPage.goto(clanFactory.getClanUrl(), { waitUntil: 'domcontentloaded' });
         await memberClanPage.closeAllModals();
-        return readClanStickerCountFromPicker(memberPage);
+        return readClanStickerCountFromPicker(memberPage, allowEmpty);
       };
 
       const countBeforeDelete = await openPickerAndReadClanStickerCount();
@@ -277,7 +284,7 @@ test.describe('File Uploads - Edit and Delete Emoji and Image Stickers', () => {
       await clanSettingsPage.deleteImageSticker(stickerName);
       await expect(page.locator('.Toastify__toast--success').last()).toBeVisible({ timeout: 5000 });
 
-      const countAfterDelete = await openPickerAndReadClanStickerCount();
+      const countAfterDelete = await openPickerAndReadClanStickerCount(true);
       expect(countAfterDelete).toBe(countBeforeDelete - 1);
     } finally {
       await AuthHelper.logout(memberPage).catch(() => {});

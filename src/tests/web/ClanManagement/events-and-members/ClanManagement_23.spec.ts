@@ -28,6 +28,7 @@ test.describe('Remaining Mezon Components - TransactionHistory, Offline Status, 
       clanFactory,
       credentials,
     });
+    await new ClanPage(page).openChannelByName('general');
   });
 
   test.afterEach(async ({ page }) => {

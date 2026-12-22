@@ -765,9 +765,32 @@ export class ClanPage extends BasePage {
       await lingeringBackdrop.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
     }
 
-    const channelLink = this.page.getByRole('link', { name: channelName, exact: true });
+    let channelLink = this.page.getByRole('link', { name: channelName, exact: true }).first();
+    if (!(await channelLink.isVisible({ timeout: 3000 }).catch(() => false))) {
+      for (const scrollToBottom of [true, false]) {
+        await this.page
+          .evaluate(toBottom => {
+            const scrollables = Array.from(document.querySelectorAll('*'));
+            for (const el of scrollables) {
+              if (el.scrollHeight > el.clientHeight && el.clientHeight > 100) {
+                el.scrollTop = toBottom ? el.scrollHeight : 0;
+              }
+            }
+          }, scrollToBottom)
+          .catch(() => {});
+        await this.page.waitForTimeout(300);
+        if (await channelLink.isVisible({ timeout: 1000 }).catch(() => false)) {
+          break;
+        }
+        const sidebarFallback = this.selector.channel.getSidebarItem(channelName);
+        if (await sidebarFallback.isVisible({ timeout: 1000 }).catch(() => false)) {
+          channelLink = sidebarFallback;
+          break;
+        }
+      }
+    }
+    await channelLink.scrollIntoViewIfNeeded().catch(() => {});
     await expect(channelLink).toBeVisible({ timeout: 10000 });
-    await channelLink.scrollIntoViewIfNeeded();
     await channelLink.click();
     await channelLink.click({ button: 'right' });
     const editChannel = this.page.getByRole('button', { name: /^Edit Channel$/i });
@@ -2693,6 +2716,11 @@ export class ClanPage extends BasePage {
       .locator('button')
       .filter({ hasText: /Join|Accept|Tham gia/i })
       .first();
+    await joinBtn
+      .or(this.selector.buttons.clanName)
+      .first()
+      .waitFor({ state: 'visible', timeout: 10000 })
+      .catch(() => {});
     if (await joinBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
       await joinBtn.click();
       await expect(this.selector.buttons.clanName)

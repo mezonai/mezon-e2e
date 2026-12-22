@@ -266,8 +266,18 @@ test.describe('User Profile - Avatar Visibility Across Direct Message Views', ()
         .filter({ hasText: messageText });
       const accountAvatar = pinnedMessage.locator(generateE2eSelector('avatar.image'));
       await expect(accountAvatar).toBeVisible({ timeout: 5000 });
-      const accountSrc = await accountAvatar.getAttribute('src');
-      const accountHash = await getImageHash(accountSrc || '');
+      let accountHash: string | null = null;
+      await expect
+        .poll(
+          async () => {
+            const src = (await accountAvatar.getAttribute('src')) || '';
+            if (!src || src.startsWith('blob:') || src.startsWith('data:')) return null;
+            accountHash = await getImageHash(src);
+            return accountHash;
+          },
+          { timeout: 15000, intervals: [500, 1000] }
+        )
+        .not.toBeNull();
 
       expect(profileHash).not.toBeNull();
       expect(accountHash).not.toBeNull();

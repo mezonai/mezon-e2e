@@ -126,6 +126,8 @@ test.describe('Channel Messages - Quick Menu Management', () => {
 
     await clanPage.openChannelSettings('general');
     await settings.openQuickMenuSettings();
+    await page.waitForLoadState('networkidle').catch(() => {});
+    await page.waitForTimeout(1000);
     const initialFlashCount = await settings.getQuickActionTabCount('flash-message');
 
     await AllureReporter.step('Create a Flash Message and verify its count', async () => {

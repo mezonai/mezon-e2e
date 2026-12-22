@@ -71,7 +71,7 @@ test.describe('User Profile - Avatar Visibility Across Direct Message Views', ()
 
     const smallAvatarPath = await fileSizeHelpers.createFileWithSize(
       'small_avatar',
-      5 * 1024 * 1024,
+      200 * 1024,
       'jpg'
     );
 
@@ -81,8 +81,19 @@ test.describe('User Profile - Avatar Visibility Across Direct Message Views', ()
 
     const profileAvatar: Locator = await profilePage.getUserProfileAvatar();
     await expect(profileAvatar).toBeVisible({ timeout: 5000 });
-    const profileSrc = await profileAvatar.getAttribute('src');
-    profileHash = await getImageHash(profileSrc || '');
+    let profileSrc = '';
+    await expect
+      .poll(
+        async () => {
+          const src = (await profileAvatar.getAttribute('src')) || '';
+          if (!src || src.startsWith('blob:') || src.startsWith('data:')) return null;
+          profileSrc = src;
+          profileHash = await getImageHash(src);
+          return profileHash;
+        },
+        { timeout: 15000, intervals: [500, 1000] }
+      )
+      .not.toBeNull();
     profileName = await profilePage.getProfileName();
     profileId = getImageId(profileSrc || '');
     console.log('[UserProfile beforeAll] Profile avatar:', {
