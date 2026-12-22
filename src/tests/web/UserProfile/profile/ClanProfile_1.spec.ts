@@ -79,8 +79,19 @@ test.describe('Clan Profile - Avatar Visibility in Messages and Pinned Content',
 
     const profileAvatar: Locator = await profilePage.getClanProfileAvatar();
     await expect(profileAvatar).toBeVisible({ timeout: 5000 });
-    const profileSrc = await profileAvatar.getAttribute('src');
-    profileHash = await getImageHash(profileSrc || '');
+    await expect
+      .poll(
+        async () => {
+          const src = (await profileAvatar.getAttribute('src')) || '';
+          if (!src || src.startsWith('blob:') || src.startsWith('data:')) {
+            return null;
+          }
+          profileHash = await getImageHash(src);
+          return profileHash;
+        },
+        { timeout: 15000, intervals: [500, 1000] }
+      )
+      .not.toBeNull();
 
     await context.close();
   });

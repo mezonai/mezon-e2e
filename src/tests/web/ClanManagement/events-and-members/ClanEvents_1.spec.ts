@@ -352,4 +352,36 @@ test.describe('Clan Management - Clan Events Lifecycle, RSVP, Share & Validation
     }
     await clanPage.closeEventModal();
   });
+
+  test('TC12: Verify Quick Event dropdown creates an immediate Quick event (PR #14436)', async ({
+    page,
+  }) => {
+    await AllureReporter.addTestParameters({
+      testType: AllureConfig.TestTypes.E2E,
+      userType: AllureConfig.UserTypes.AUTHENTICATED,
+      severity: AllureConfig.Severity.NORMAL,
+    });
+    await AllureReporter.addLabels({ tag: ['clan-events', 'quick-event', 'pr-14436'] });
+    await AllureReporter.addDescription(`
+      **Test Objective:** Verify the Quick Event dropdown in the Events modal immediately creates a "Quick event" external call.
+    `);
+
+    const clanPage = new ClanPage(page);
+    await clanPage.selector.buttons.eventButton.click();
+
+    const dropdownBtn = page
+      .locator('[data-e2e="clan_page-modal-create_event-button_create_dropdown"]')
+      .first();
+    const isDeployed = await dropdownBtn.isVisible({ timeout: 3000 }).catch(() => false);
+    test.skip(!isDeployed, 'Quick Event (PR #14436) is not deployed on this environment yet');
+
+    await dropdownBtn.click();
+    const quickEventItem = page.getByText(/^Create quick event$/i).first();
+    await expect(quickEventItem).toBeVisible({ timeout: 5000 });
+    await quickEventItem.click();
+
+    await expect(page.getByText(/^Quick event$/i).first()).toBeVisible({ timeout: 10000 });
+    await clanPage.cancelEvent().catch(() => {});
+    await clanPage.closeEventModal();
+  });
 });
