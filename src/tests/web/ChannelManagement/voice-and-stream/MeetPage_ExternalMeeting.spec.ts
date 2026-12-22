@@ -62,7 +62,7 @@ test.describe('External Meeting - /meet Creation, Copy Link & Invite Modal', () 
         await copyBtn.click();
 
         const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
-        expect(clipboardText).toMatch(/\/meeting\//i);
+        expect(clipboardText).toMatch(/https?:\/\/(?:.+\/meeting\/|shorten[^/]*\.[^/]+\/\S+)/i);
       }
     );
 

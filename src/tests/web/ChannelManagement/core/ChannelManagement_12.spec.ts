@@ -111,8 +111,7 @@ test.describe('Channel Management - Permission Overrides, Age-Restricted Channel
 
     await AllureReporter.step('Clean up channel', async () => {
       await channelSettingPage.deleteChannel();
-      const isPresent = await clanPage.isNewChannelPresent(channelName);
-      expect(isPresent).toBe(false);
+      await clanPage.verifyChannelVisibility(channelName, false);
     });
   });
 
@@ -246,8 +245,7 @@ test.describe('Channel Management - Permission Overrides, Age-Restricted Channel
 
     await AllureReporter.step('Clean up channel', async () => {
       await channelSettingPage.deleteChannel();
-      const isPresent = await clanPage.isNewChannelPresent(channelName);
-      expect(isPresent).toBe(false);
+      await clanPage.verifyChannelVisibility(channelName, false);
     });
   });
 });
