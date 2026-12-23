@@ -220,12 +220,17 @@ test.describe('Channel Messages - Thread Inbox Dedupe, Attachment Security, Medi
   }) => {
     await AllureReporter.addLabels({ tag: ['send-token', 'short-profile', 'regression'] });
 
+    const clanPage = new ClanPage(page);
+    await clanPage.closeAllModals();
+
     const memberItem = page.locator('[data-e2e="clan_page-secondary_side_bar-member"]').first();
     if (!(await memberItem.isVisible({ timeout: 2000 }).catch(() => false))) {
-      await page
-        .getByRole('button', { name: /^Members$/i })
-        .first()
-        .click();
+      const membersBtn = page
+        .locator('[data-e2e="chat-channel_message-header-button-member"]')
+        .or(page.getByRole('button', { name: /^Members$/i }))
+        .first();
+      await expect(membersBtn).toBeVisible({ timeout: 10000 });
+      await membersBtn.click();
     }
     await expect(memberItem).toBeVisible({ timeout: 10000 });
     await memberItem.click();

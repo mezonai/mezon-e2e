@@ -58,7 +58,12 @@ test.describe('Voice & Stream - Document PiP & Go Live 110-char Comment Limit (P
 
     await AllureReporter.step(`Create and join voice channel ${voiceName}`, async () => {
       await clanPage.createNewChannel(ChannelType.VOICE, voiceName);
-      const voiceLink = page.getByRole('link', { name: voiceName, exact: true }).first();
+      await clanPage.verifyChannelVisibility(voiceName, true);
+      const voiceLink = page
+        .getByRole('link', { name: voiceName, exact: true })
+        .or(clanPage.selector.channel.getSidebarItem(voiceName))
+        .first();
+      await voiceLink.scrollIntoViewIfNeeded().catch(() => {});
       await expect(voiceLink).toBeVisible({ timeout: 10000 });
       await voiceLink.click();
 
@@ -108,7 +113,12 @@ test.describe('Voice & Stream - Document PiP & Go Live 110-char Comment Limit (P
 
     await AllureReporter.step(`Create stream channel ${streamName} and open it`, async () => {
       await clanPage.createNewChannel(ChannelType.STREAM, streamName);
-      const streamLink = page.getByRole('link', { name: streamName, exact: true }).first();
+      await clanPage.verifyChannelVisibility(streamName, true);
+      const streamLink = page
+        .getByRole('link', { name: streamName, exact: true })
+        .or(clanPage.selector.channel.getSidebarItem(streamName))
+        .first();
+      await streamLink.scrollIntoViewIfNeeded().catch(() => {});
       await expect(streamLink).toBeVisible({ timeout: 10000 });
       await streamLink.click();
     });

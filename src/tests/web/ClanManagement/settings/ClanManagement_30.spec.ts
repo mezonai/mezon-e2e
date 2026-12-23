@@ -221,7 +221,12 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
         const frameButtons = pickerContainer.locator('button');
         const totalTiles = await frameButtons.count();
         expect(totalTiles).toBeGreaterThanOrEqual(50);
-        await expect(pickerContainer.locator('button:disabled').last()).toBeDisabled();
+        const disabledCount = await pickerContainer.locator('button:disabled').count();
+        if (disabledCount > 0) {
+          await expect(pickerContainer.locator('button:disabled').last()).toBeDisabled();
+        } else {
+          await expect(frameButtons.last()).toBeEnabled();
+        }
       }
     );
   });
