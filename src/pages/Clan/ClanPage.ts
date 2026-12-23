@@ -2806,13 +2806,18 @@ export class ClanPage extends BasePage {
     const tooltip = this.page.locator('.rc-tooltip');
     await expect(tooltip).toBeVisible({ timeout: 5000 });
 
+    const roleNameSelector = `${generateE2eSelector(
+      'clan_page.member_list.role_settings.add_role.role_name'
+    )}:has-text("${roleName}")`;
     const roleRow = tooltip
       .locator(
-        `div.flex.gap-2.items-center:has(${generateE2eSelector(
-          'clan_page.member_list.role_settings.add_role.role_name'
-        )}:has-text("${roleName}"))`
+        `label.flex.gap-2.items-center:has(${roleNameSelector}), div.flex.gap-2.items-center:has(${roleNameSelector})`
       )
-      .or(tooltip.locator('div.flex.gap-2.items-center').filter({ hasText: roleName }));
+      .or(
+        tooltip
+          .locator('label.flex.gap-2.items-center, div.flex.gap-2.items-center')
+          .filter({ hasText: roleName })
+      );
 
     await roleRow
       .first()
@@ -2881,13 +2886,18 @@ export class ClanPage extends BasePage {
     const tooltip = this.page.locator('.rc-tooltip');
     await expect(tooltip).toBeVisible({ timeout: 5000 });
 
+    const roleNameSelector = `${generateE2eSelector(
+      'clan_page.member_list.role_settings.add_role.role_name'
+    )}:has-text("${roleName}")`;
     const roleRow = tooltip
       .locator(
-        `div.flex.gap-2.items-center:has(${generateE2eSelector(
-          'clan_page.member_list.role_settings.add_role.role_name'
-        )}:has-text("${roleName}"))`
+        `label.flex.gap-2.items-center:has(${roleNameSelector}), div.flex.gap-2.items-center:has(${roleNameSelector})`
       )
-      .or(tooltip.locator('div.flex.gap-2.items-center').filter({ hasText: roleName }));
+      .or(
+        tooltip
+          .locator('label.flex.gap-2.items-center, div.flex.gap-2.items-center')
+          .filter({ hasText: roleName })
+      );
 
     await roleRow
       .first()
@@ -2960,7 +2970,9 @@ export class ClanPage extends BasePage {
     const tooltip = this.page.locator('.rc-tooltip');
     await expect(tooltip).toBeVisible({ timeout: 5000 });
 
-    const checkedRows = tooltip.locator('div.flex.gap-2.items-center:has(input:checked)');
+    const checkedRows = tooltip.locator(
+      'label.flex.gap-2.items-center:has(input:checked), div.flex.gap-2.items-center:has(input:checked)'
+    );
     let remaining = await checkedRows.count().catch(() => 0);
     let iterations = 0;
     while (remaining > 0 && iterations < 20) {
