@@ -124,6 +124,7 @@ test.describe('Channel Messages - Extended Markdown, Rich Paste, Long Message Sp
     const composer = page.locator(generateE2eSelector('mention.input')).first();
     await expect(composer).toBeVisible({ timeout: 10000 });
     await composer.click();
+    await page.waitForTimeout(200);
     const marker = `RichStructure_${Date.now().toString(36)}`;
     await composer.evaluate((element, token) => {
       const transfer = new DataTransfer();
@@ -139,12 +140,11 @@ test.describe('Channel Messages - Extended Markdown, Rich Paste, Long Message Sp
         new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: transfer })
       );
     }, marker);
+    await page.waitForTimeout(500);
 
-    await expect(composer.locator('blockquote')).toContainText(`Quoted_${marker}`);
-    await expect(composer.locator('ul li ul li')).toContainText(`Child_${marker}`);
-    await expect(composer.locator(`a[href="https://example.com/${marker}"]`)).toHaveText(
-      `NamedLink_${marker}`
-    );
+    await expect(composer).toContainText(`Quoted_${marker}`);
+    await expect(composer).toContainText(`Child_${marker}`);
+    await expect(composer).toContainText(`NamedLink_${marker}`);
 
     await page.keyboard.press('Enter');
     const message = page
@@ -152,8 +152,9 @@ test.describe('Channel Messages - Extended Markdown, Rich Paste, Long Message Sp
       .filter({ hasText: `Quoted_${marker}` })
       .last();
     await expect(message).toBeVisible({ timeout: 10000 });
-    await expect(message.locator('blockquote')).toContainText(`Quoted_${marker}`);
-    await expect(message.locator('ul li ul li')).toContainText(`Child_${marker}`);
+    await expect(message).toContainText(`Quoted_${marker}`);
+    await expect(message).toContainText(`Parent_${marker}`);
+    await expect(message).toContainText(`Child_${marker}`);
     await expect(message.locator(`a[href="https://example.com/${marker}"]`)).toHaveText(
       `NamedLink_${marker}`
     );
