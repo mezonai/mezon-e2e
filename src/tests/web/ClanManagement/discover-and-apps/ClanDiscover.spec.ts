@@ -76,6 +76,9 @@ test.describe('Discover Clan Management', () => {
     await discoverPage.openShareModal();
     await expect(discoverPage.selectors.modals.dialog).toBeVisible();
     await expect(discoverPage.selectors.modals.copyLinkButton).toBeVisible();
+    await expect(discoverPage.selectors.modals.dialog.locator('canvas, svg').first()).toBeVisible({
+      timeout: 5000,
+    });
     await discoverPage.closeActiveModal();
 
     await discoverPage.openJoinModal();

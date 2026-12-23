@@ -47,9 +47,12 @@ test.describe('Clan invite link - one-use limit', () => {
       await oneUseOption.click();
 
       await expect(inviteInput).not.toHaveValue(defaultInviteUrl, { timeout: 10000 });
-      await expect(inviteInput).toHaveValue(/\/invite\//, { timeout: 10000 });
+      await expect(inviteInput).toHaveValue(
+        /https?:\/\/(?:.+\/invite\/|shorten[^/]*\.[^/]+\/\S+)/i,
+        { timeout: 10000 }
+      );
       const inviteUrl = await inviteInput.inputValue();
-      expect(inviteUrl).toContain('/invite/');
+      expect(inviteUrl).toMatch(/https?:\/\/(?:.+\/invite\/|shorten[^/]*\.[^/]+\/\S+)/i);
 
       await firstJoiner.joinClanByUrlInvite(inviteUrl);
       const clanId = clanUrl.match(/\/chat\/clans\/([^/]+)/)?.[1];
@@ -120,7 +123,7 @@ test.describe('Clan invite link - one-use limit', () => {
       }
 
       const inviteUrl = await inviteModal.locator('input[readonly]').first().inputValue();
-      expect(inviteUrl).toContain('/invite/');
+      expect(inviteUrl).toMatch(/https?:\/\/(?:.+\/invite\/|shorten[^/]*\.[^/]+\/\S+)/i);
       await new ClanPage(pageB).joinClanByUrlInvite(inviteUrl);
       await new ClanPage(pageC).joinClanByUrlInvite(inviteUrl);
 

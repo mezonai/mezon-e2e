@@ -6,6 +6,7 @@ import { MezonCredentials } from '@/types';
 import { AllureReporter } from '@/utils/allureHelpers';
 import { AuthHelper } from '@/utils/authHelper';
 import { getUsernamesFromEmails } from '@/utils/dualTestHelper';
+import { generateE2eSelector } from '@/utils/generateE2eSelector';
 import joinUrlPaths from '@/utils/joinUrlPaths';
 import { MessageTestHelpers } from '@/utils/messageHelpers';
 import { expect, test } from '@playwright/test';
@@ -81,6 +82,34 @@ test.describe('Direct Messages - Search Modal Focus', () => {
     });
 
     await AllureReporter.step('Close search modal', async () => {
+      await messagePage.closeSearchModal();
+    });
+  });
+
+  test('TC02: Verify Ctrl+K search deduplicates self-DM in results (PR #14460)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({
+      tag: ['direct-message', 'search-modal', 'pr-14460'],
+    });
+
+    const messagePage = new MessagePage(page);
+    const messageSelector = new MessageSelector(page);
+    const [selfUsername] = getUsernamesFromEmails([credentials.email]);
+
+    await AllureReporter.step('Open search modal and search own username', async () => {
+      await messagePage.openSearchModalbyPressCtrlK();
+      await expect(messageSelector.searchInput).toBeVisible({ timeout: 5000 });
+      await messageSelector.searchInput.fill(selfUsername);
+      await page.waitForTimeout(1000);
+    });
+
+    await AllureReporter.step('Verify self-DM is not duplicated in search results', async () => {
+      const matchingSelfItems = messageSelector.searchModal.locator(
+        generateE2eSelector('suggest_item'),
+        { hasText: selfUsername }
+      );
+      expect(await matchingSelfItems.count()).toBeLessThanOrEqual(1);
       await messagePage.closeSearchModal();
     });
   });
