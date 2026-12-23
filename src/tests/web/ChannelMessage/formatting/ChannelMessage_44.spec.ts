@@ -8,7 +8,7 @@ import TestSuiteHelper from '@/utils/testSuite.helper';
 import { expect, test } from '@playwright/test';
 
 test.describe('Channel composer - Paste as plain text', () => {
-  const credentials = AccountCredentials.accountKien10;
+  const credentials = AccountCredentials.account4;
   const clanFactory = new ClanFactory();
 
   test.beforeAll(async ({ browser }) => {

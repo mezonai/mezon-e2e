@@ -263,7 +263,9 @@ test.describe('Channel Messages - Message Translation (PR #14329)', () => {
       await clanPage.openChannelByName('general');
     }
     await expect(message).toBeVisible({ timeout: 10000 });
-    await expect(message.locator('[data-testid="message-translation"]')).toHaveCount(0);
+    await expect(message.locator('[data-testid="message-translation"]')).toBeVisible({
+      timeout: 10000,
+    });
 
     await AuthHelper.logout(page);
     const authenticatedCredentials = await AuthHelper.setupAuthWithEmailPassword(page, credentials);
