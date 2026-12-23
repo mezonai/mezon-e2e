@@ -68,7 +68,7 @@ test.describe('Direct Message - Realtime Emoji Reactions Sync', () => {
           .last();
         await msgItemB.click({ button: 'right' });
 
-        const addReactionItem = pageB.getByText(/^Add Reaction$/i).first();
+        const addReactionItem = pageB.getByRole('menuitem', { name: /^Add Reaction$/i }).first();
         await expect(addReactionItem).toBeVisible({ timeout: 5000 });
         await addReactionItem.click();
 
