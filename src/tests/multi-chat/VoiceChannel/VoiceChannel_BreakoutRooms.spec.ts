@@ -96,10 +96,27 @@ test.describe('Voice Channel - Breakout Rooms Flow', () => {
       await clanPageA.verifyVoiceParticipantVisible(userNameB);
     });
 
-    await AllureReporter.step('Host creates and opens breakout rooms', async () => {
+    const openBreakoutModal = async () => {
       const breakoutBtn = pageA.locator('#voice-breakout-btn');
-      await expect(breakoutBtn).toBeVisible({ timeout: 10000 });
-      await breakoutBtn.click();
+      if (await breakoutBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await breakoutBtn.click();
+      } else {
+        const moreBtn = pageA
+          .locator('[data-e2e*="control_bar"] button[aria-haspopup="menu"]')
+          .first();
+        await expect(moreBtn).toBeVisible({ timeout: 10000 });
+        await moreBtn.click();
+        const breakoutMenuItem = pageA
+          .locator('[role="menu"] button, [role="menuitem"]')
+          .filter({ hasText: /breakout/i })
+          .first();
+        await expect(breakoutMenuItem).toBeVisible({ timeout: 5000 });
+        await breakoutMenuItem.click();
+      }
+    };
+
+    await AllureReporter.step('Host creates and opens breakout rooms', async () => {
+      await openBreakoutModal();
 
       const createBtn = pageA.getByRole('button', { name: /^Create$/i });
       await expect(createBtn).toBeVisible({ timeout: 5000 });
@@ -137,9 +154,7 @@ test.describe('Voice Channel - Breakout Rooms Flow', () => {
     await AllureReporter.step(
       'Host closes breakout rooms and participant returns to main room',
       async () => {
-        const breakoutBtn = pageA.locator('#voice-breakout-btn');
-        await expect(breakoutBtn).toBeVisible({ timeout: 5000 });
-        await breakoutBtn.click();
+        await openBreakoutModal();
 
         const closeBreakoutBtn = pageA
           .getByRole('button', { name: /^Close breakout rooms$/i })

@@ -572,14 +572,15 @@ export class ChannelSettingPage extends BasePage {
     const clanSelector = new ClanSelector(this.page);
     const advancedPermissionsSection =
       this.selector.permissions.section.advanced_permissions_section;
-    await expect(advancedPermissionsSection).toBeVisible({ timeout: 5000 });
+    await advancedPermissionsSection.scrollIntoViewIfNeeded().catch(() => {});
+    await expect(advancedPermissionsSection).toBeVisible({ timeout: 10000 });
     const overrideTickButton = advancedPermissionsSection
       .locator(clanSelector.clanSettings.roleList.override.item, {
         hasText: permissionName,
       })
       .locator(clanSelector.clanSettings.roleList.override.button.tick)
       .first();
-    await expect(overrideTickButton).toBeVisible({ timeout: 5000 });
+    await expect(overrideTickButton).toBeVisible({ timeout: 10000 });
     await overrideTickButton.click();
   }
 

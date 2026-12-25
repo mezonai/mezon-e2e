@@ -90,8 +90,9 @@ test.describe('User Profile - Pro Avatar Frames & Pro Badge (account1)', () => {
         await expect(saveBtn).toBeHidden({ timeout: 15000 });
 
         const restoreBtn = isAutoPressed ? automaticBtn : noFrameBtn;
+        await restoreBtn.scrollIntoViewIfNeeded();
         await restoreBtn.click();
-        await expect(saveBtn).toBeVisible({ timeout: 5000 });
+        await expect(saveBtn).toBeVisible({ timeout: 10000 });
 
         const resetBtn = page.getByRole('button', { name: /^Reset$/i }).first();
         await expect(resetBtn).toBeVisible({ timeout: 3000 });

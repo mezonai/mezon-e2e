@@ -66,12 +66,13 @@ test.describe('Upload File - PDF Viewer Modal', () => {
     await clanPage.closeAllModals();
 
     await AllureReporter.step('Upload PDF file and send message', async () => {
-      const fileInput = page.locator('#preview_img, input[type="file"]').first();
+      let fileInput = page.locator('#preview_img').first();
       if ((await fileInput.count()) === 0) {
         const channelLink = page.locator('a[href*="/channels/"]').first();
         if (await channelLink.isVisible({ timeout: 5000 }).catch(() => false)) {
           await channelLink.click();
         }
+        fileInput = page.locator('#preview_img, input[type="file"]').first();
       }
       await fileInput.setInputFiles(pdfPath);
       await messageHelpers.waitForAttachmentPreview('sample-e2e-doc.pdf');

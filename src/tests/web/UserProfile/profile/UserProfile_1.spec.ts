@@ -16,6 +16,7 @@ import { FileSizeTestHelpers } from '@/utils/uploadFileHelpers';
 import { expect, Locator, test } from '@playwright/test';
 
 test.describe('User Profile - Avatar Visibility Across Direct Message Views', () => {
+  test.describe.configure({ mode: 'serial' });
   const AVATAR_IMAGE_SELECTOR = generateE2eSelector('avatar.image');
   let profileHash: string | null = null;
   let profileName: string | null = null;
@@ -75,18 +76,21 @@ test.describe('User Profile - Avatar Visibility Across Direct Message Views', ()
       'jpg'
     );
 
+    const profileAvatar: Locator = await profilePage.getUserProfileAvatar();
+    await expect(profileAvatar).toBeVisible({ timeout: 5000 });
+    const oldProfileSrc = (await profileAvatar.getAttribute('src').catch(() => '')) || '';
+
     await fileSizeHelpers.uploadFileDefault(smallAvatarPath);
     await profilePage.applyImageAvatar();
     await profilePage.saveChangesUserProfile();
 
-    const profileAvatar: Locator = await profilePage.getUserProfileAvatar();
-    await expect(profileAvatar).toBeVisible({ timeout: 5000 });
     let profileSrc = '';
     await expect
       .poll(
         async () => {
           const src = (await profileAvatar.getAttribute('src')) || '';
           if (!src || src.startsWith('blob:') || src.startsWith('data:')) return null;
+          if (oldProfileSrc && src === oldProfileSrc && !src.includes('small_avatar')) return null;
           profileSrc = src;
           profileHash = await getImageHash(src);
           return profileHash;
@@ -162,6 +166,10 @@ test.describe('User Profile - Avatar Visibility Across Direct Message Views', ()
           userNameA,
           userNameB
         );
+        await pageB.goto(friendsUrl, { waitUntil: 'domcontentloaded' });
+        const msgPageB = new MessagePage(pageB);
+        await msgPageB.createDMWithFriendName(userNameA);
+        await msgPageB.sendMessageWhenInDM(`avatar-sync-${generateRandomString(6)}`);
       } finally {
         await Promise.allSettled([ctxA.close(), ctxB.close()]);
       }

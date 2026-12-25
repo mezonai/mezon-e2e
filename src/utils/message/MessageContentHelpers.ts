@@ -29,6 +29,7 @@ export abstract class MessageContentHelpers extends MessageReactionHelpers {
 
   async sendMessageFromShortProfile(message: string): Promise<void> {
     const selectors = [
+      '[data-e2e="short_profile-input-send_message"]',
       'input[placeholder*="Message @"]',
       'input[class*="w-full"][class*="border-theme-primary"][class*="text-theme-primary"]',
       'input[class*="bg-theme-contextify"]',

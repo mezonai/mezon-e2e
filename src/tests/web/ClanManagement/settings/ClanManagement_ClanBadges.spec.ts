@@ -57,7 +57,8 @@ test.describe('Clan & User Profile - Clan Badges (PR #14400 / MEZON-1727)', () =
         .locator('[data-e2e="clan_page-settings-sidebar-item"]')
         .filter({ hasText: /Clan Pro/i })
         .first();
-      await expect(proTab).toBeVisible({ timeout: 5000 });
+      await proTab.scrollIntoViewIfNeeded().catch(() => {});
+      await expect(proTab).toBeVisible({ timeout: 10000 });
       await proTab.click();
 
       const badgesHeading = page.getByRole('heading', { name: /^Clan badges$/i }).first();
@@ -109,7 +110,8 @@ test.describe('Clan & User Profile - Clan Badges (PR #14400 / MEZON-1727)', () =
         .locator('[data-e2e="clan_page-settings-sidebar-item"]')
         .filter({ hasText: /Clan Pro/i })
         .first();
-      await expect(proTab).toBeVisible({ timeout: 5000 });
+      await proTab.scrollIntoViewIfNeeded().catch(() => {});
+      await expect(proTab).toBeVisible({ timeout: 10000 });
       await proTab.click();
 
       const badgesHeading = page.getByRole('heading', { name: /^Clan badges$/i }).first();

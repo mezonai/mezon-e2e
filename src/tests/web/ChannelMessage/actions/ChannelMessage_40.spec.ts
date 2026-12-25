@@ -4,6 +4,7 @@ import { ClanFactory } from '@/data/factories/ClanFactory';
 import { ClanPage } from '@/pages/Clan/ClanPage';
 import { ChannelType } from '@/types/clan-page.types';
 import { MessagePage } from '@/pages/MessagePage';
+import { ProfilePage } from '@/pages/ProfilePage';
 import { AllureReporter } from '@/utils/allureHelpers';
 import { AuthHelper } from '@/utils/authHelper';
 import { ClanSetupHelper } from '@/utils/clanSetupHelper';
@@ -32,6 +33,8 @@ test.describe('Channel Messages - Message Translation (PR #14329)', () => {
   });
 
   test.afterEach(async ({ page }) => {
+    const profilePage = new ProfilePage(page);
+    await profilePage.clickLogout().catch(() => false);
     await AuthHelper.logout(page);
   });
 
@@ -267,6 +270,8 @@ test.describe('Channel Messages - Message Translation (PR #14329)', () => {
       timeout: 10000,
     });
 
+    const profilePage = new ProfilePage(page);
+    await profilePage.clickLogout().catch(() => false);
     await AuthHelper.logout(page);
     const authenticatedCredentials = await AuthHelper.setupAuthWithEmailPassword(page, credentials);
     await AuthHelper.prepareBeforeTest(page, clanFactory.getClanUrl(), authenticatedCredentials);
