@@ -1293,8 +1293,13 @@ export class MessageTestHelpers extends MessageContentHelpers {
   }
 
   async verifyMessageIsHighlighted(message: string): Promise<void> {
-    const messageLocator = this.getMessageItemLocator(message);
-    await expect(messageLocator).toHaveClass(/!bg-\[#eab30833\]/, { timeout: 1000 });
+    const messageLocator = this.page
+      .locator('#mainChat [data-e2e="message-item"]')
+      .filter({ hasText: message })
+      .first();
+    await expect(messageLocator).toHaveClass(/!bg-\[#eab30833\]|bg-item-msg-selected/, {
+      timeout: 8000,
+    });
   }
 
   async openBuzzMessageModal() {

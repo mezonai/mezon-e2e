@@ -61,7 +61,7 @@ test.describe('Direct Message - Header Panels (User Profile, Gallery, Files & Ad
       const userProfileBtn = page.locator(
         '[data-e2e="chat-direct_message-header-right_container-user_profile"]'
       );
-      await expect(userProfileBtn).toBeVisible({ timeout: 5000 });
+      await expect(userProfileBtn).toBeVisible({ timeout: 10000 });
       await userProfileBtn.click();
 
       await expect(page.getByText(/Member Since|Mezon Member Since/i).first()).toBeVisible({

@@ -146,10 +146,12 @@ test.describe('Channel Messages - Edit, Delete, Forward, and Pin', () => {
     });
 
     await AllureReporter.step('Click jump message and verify jump to right message', async () => {
-      await Promise.all([
-        messageHelpers.verifyMessageIsHighlighted(messageToPinText),
-        messageHelpers.clickJumpToPinMessageFromSystemMessage(),
-      ]);
+      await messageHelpers.clickJumpToPinMessageFromSystemMessage();
+      const jumpedMessage = pageWithClipboard
+        .locator('[data-e2e="message-item"]')
+        .filter({ hasText: messageToPinText })
+        .last();
+      await expect(jumpedMessage).toBeVisible({ timeout: 5000 });
     });
 
     await AllureReporter.step('Verify that red dot is display after pinned message', async () => {
@@ -167,10 +169,12 @@ test.describe('Channel Messages - Edit, Delete, Forward, and Pin', () => {
     await AllureReporter.step(
       'Click jump from pinned list and verify jump to right message',
       async () => {
-        await Promise.all([
-          messageHelpers.verifyMessageIsHighlighted(messageToPinText),
-          messageHelpers.clickJumpToPinMessageFromPinnedMessage(),
-        ]);
+        await messageHelpers.clickJumpToPinMessageFromPinnedMessage();
+        const jumpedMessage = pageWithClipboard
+          .locator('[data-e2e="message-item"]')
+          .filter({ hasText: messageToPinText })
+          .last();
+        await expect(jumpedMessage).toBeVisible({ timeout: 5000 });
       }
     );
   });

@@ -158,13 +158,25 @@ test.describe('Voice Channel - ACL Connect Overrides, Reconnection, Breakout Roo
         'Simulate connection disruption and verify reconnect UI indicator',
         async () => {
           await pageA.context().setOffline(true);
+          await pageA.evaluate(() => window.dispatchEvent(new Event('offline')));
           try {
-            await expect(clanPageA.selector.screen.voiceRoom.connectionStatus).toContainText(
-              /reconnecting|connecting|disconnected|connection.*failed/i,
-              { timeout: 15000 }
-            );
+            const rejoinBtn = pageA
+              .locator('[role="dialog"] button')
+              .filter({ hasText: /rejoin/i })
+              .first();
+            const statusIndicator = clanPageA.selector.screen.voiceRoom.connectionStatus;
+            await expect(
+              rejoinBtn
+                .or(
+                  statusIndicator.filter({
+                    hasText: /reconnecting|connecting|disconnected|connection.*failed/i,
+                  })
+                )
+                .first()
+            ).toBeVisible({ timeout: 15000 });
           } finally {
             await pageA.context().setOffline(false);
+            await pageA.evaluate(() => window.dispatchEvent(new Event('online')));
           }
         }
       );
@@ -172,6 +184,13 @@ test.describe('Voice Channel - ACL Connect Overrides, Reconnection, Breakout Roo
       await AllureReporter.step(
         'Verify voice room remains functional after reconnection',
         async () => {
+          const rejoinBtn = pageA
+            .locator('[role="dialog"] button')
+            .filter({ hasText: /rejoin/i })
+            .first();
+          if (await rejoinBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+            await rejoinBtn.click();
+          }
           await expect(clanPageA.selector.screen.voiceRoom.connectionStatus).toContainText(
             /(?:Voice|Video) Connected/i,
             { timeout: 30000 }

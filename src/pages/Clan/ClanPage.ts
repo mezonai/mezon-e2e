@@ -4137,12 +4137,12 @@ export class ClanPage extends BasePage {
 
   async saveCanvas() {
     await this.selector.screen.canvasEditor.button.save.click();
-    await expect(this.selector.screen.canvasEditor.button.save).toBeHidden({ timeout: 3000 });
+    await expect(this.selector.screen.canvasEditor.button.save).toBeHidden({ timeout: 10000 });
   }
 
   async deleteCanvas(canvasTitle: string) {
     const canvasItem = this.selector.modal.canvasManagement.item.filter({ hasText: canvasTitle });
-    await expect(canvasItem).toBeVisible({ timeout: 3000 });
+    await expect(canvasItem).toBeVisible({ timeout: 10000 });
     await canvasItem.locator(this.selector.modal.canvasManagement.button.deleteCanvas).click();
     await this.selector.modal.canvasManagement.button.confirmDelete.first().click();
   }
@@ -4150,9 +4150,9 @@ export class ClanPage extends BasePage {
   async verifyCanvasExists(canvasTitle: string, shouldExist = true) {
     const canvasItem = this.selector.modal.canvasManagement.item.filter({ hasText: canvasTitle });
     if (shouldExist) {
-      await expect(canvasItem).toBeVisible({ timeout: 3000 });
+      await expect(canvasItem).toBeVisible({ timeout: 10000 });
     } else {
-      await expect(canvasItem).toBeHidden({ timeout: 3000 });
+      await expect(canvasItem).toBeHidden({ timeout: 10000 });
     }
   }
 

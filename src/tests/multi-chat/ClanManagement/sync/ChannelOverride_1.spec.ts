@@ -56,7 +56,9 @@ test.describe('Channel Override - Manage Threads permission', () => {
         'Owner sets Manage Threads ALLOW override on channelAllow for @everyone',
         async () => {
           await clanPageA.openChannelSettings(channelAllow);
-          await channelSettingsA.openPermissionsTab();
+          await channelSettingsA.setPrivateMode(true);
+          await channelSettingsA.openAddMembersRolesModal();
+          await channelSettingsA.addMembersAndRolesForPrivateChannel(undefined, memberUsername);
           await channelSettingsA.allowChannelPermission('Manage Threads');
           await channelSettingsA.savePermissionChanges();
           await channelSettingsA.closeChannelSettings();

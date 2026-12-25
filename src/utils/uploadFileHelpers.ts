@@ -469,6 +469,12 @@ export class FileSizeTestHelpers {
       'input[type="file"]',
     ];
 
+    await this.page
+      .locator('#preview_img, input[type="file"]')
+      .first()
+      .waitFor({ state: 'attached', timeout: 10000 })
+      .catch(() => {});
+
     for (const sel of knownSelectors) {
       const input = this.page.locator(sel).first();
       const count = await input.count().catch(() => 0);
