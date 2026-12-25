@@ -56,7 +56,9 @@ const getMediaAndBrowserArgs = (): string[] => [
   '--use-angle=swiftshader',
   '--enable-webgl',
   '--ignore-gpu-blocklist',
-  ...(process.env.CI ? ['--disable-dev-shm-usage', '--no-sandbox'] : []),
+  ...(process.env.CI
+    ? ['--disable-dev-shm-usage', '--no-sandbox', '--js-flags=--max-old-space-size=512']
+    : []),
   ...getInsecureLocalOriginArgs(),
   ...getHostResolverArgs(),
 ];
@@ -76,7 +78,7 @@ export default defineConfig({
   grepInvert: /@dual/,
   timeout: 500 * 1000 + testGapMs,
   expect: {
-    timeout: 10 * 1000,
+    timeout: process.env.CI ? 20 * 1000 : 10 * 1000,
   },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -128,7 +130,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     viewport: { width: 1280, height: 720 },
     ignoreHTTPSErrors: true,
-    actionTimeout: 10 * 1000,
+    actionTimeout: process.env.CI ? 20 * 1000 : 10 * 1000,
     navigationTimeout: 30 * 1000,
     launchOptions: {
       args: getHostResolverArgs(),

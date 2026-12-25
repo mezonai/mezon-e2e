@@ -684,13 +684,13 @@ jobs:
 
           if [ "${#WEB_TARGETS[@]}" -gt 0 ]; then
             printf 'Selected web target: %s\n' "${WEB_TARGETS[@]}"
-            xvfb-run npx playwright test "${WEB_TARGETS[@]}" --project Chrome "${GREP_ARGS[@]}"
+            npx playwright test "${WEB_TARGETS[@]}" --project Chrome "${GREP_ARGS[@]}"
             [ "$?" -ne 0 ] && TEST_EXIT_CODE=1
           fi
 
           if [ "${#MULTI_TARGETS[@]}" -gt 0 ]; then
             printf 'Selected multi-chat target: %s\n' "${MULTI_TARGETS[@]}"
-            xvfb-run npx playwright test "${MULTI_TARGETS[@]}" --project Multi --workers=1 "${GREP_ARGS[@]}"
+            npx playwright test "${MULTI_TARGETS[@]}" --project Multi --workers=1 "${GREP_ARGS[@]}"
             [ "$?" -ne 0 ] && TEST_EXIT_CODE=1
           fi
 
