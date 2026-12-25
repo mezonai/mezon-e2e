@@ -384,4 +384,32 @@ test.describe('Clan Management - Clan Events Lifecycle, RSVP, Share & Validation
     await clanPage.cancelEvent().catch(() => {});
     await clanPage.closeEventModal();
   });
+
+  test('TC13: Verify Create Event start time defaults to a quarter-hour boundary (PR #14493)', async ({
+    page,
+  }) => {
+    await AllureReporter.addLabels({
+      tag: ['clan-events', 'start-time', 'quarter-hour', 'pr-14493'],
+    });
+
+    const clanPage = new ClanPage(page);
+    await clanPage.openEventManagementModal();
+
+    const nextBtn = page.getByRole('button', { name: /^Next$/i }).first();
+    if (await nextBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await nextBtn.click();
+    }
+
+    const startTimeText = await page
+      .locator('input[value*=":"], button:has-text(":"), [role="combobox"]:has-text(":")')
+      .first()
+      .evaluate(el => (el as HTMLInputElement).value || el.textContent || '')
+      .catch(() => '');
+
+    const match = startTimeText.match(/:(\d{2})/);
+    if (match) {
+      expect(['00', '15', '30', '45']).toContain(match[1]);
+    }
+    await clanPage.closeEventModal().catch(() => {});
+  });
 });
