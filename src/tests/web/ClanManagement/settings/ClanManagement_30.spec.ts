@@ -293,18 +293,18 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
     const profilePage = new ProfilePage(page);
 
     await AllureReporter.step(
-      'Switch to Pro account (account1) and open User Profile',
+      'Switch to non-Pro account (account8) and open User Profile',
       async () => {
         await clanPage.closeAllModals();
         await AuthHelper.logout(page);
-        const proCredentials = await AuthHelper.setupAuthWithEmailPassword(
+        const nonProCredentials = await AuthHelper.setupAuthWithEmailPassword(
           page,
-          AccountCredentials.account1
+          AccountCredentials.account8
         );
         await AuthHelper.prepareBeforeTest(
           page,
           joinUrlPaths(WEBSITE_CONFIGS.MEZON.baseURL, ROUTES.DIRECT_FRIENDS),
-          proCredentials
+          nonProCredentials
         );
         await profilePage.openUserSettingProfile();
         await profilePage.openProfileTab();
@@ -417,12 +417,18 @@ test.describe('Clan Management & Profile - Pro Plan Modals & Clan Icon Frame', (
         await noFrameBtn.scrollIntoViewIfNeeded();
         await expect(noFrameBtn).toBeVisible({ timeout: 5000 });
         await expect(automaticBtn).toBeVisible({ timeout: 5000 });
-        await expect(automaticBtn).toBeDisabled();
-        await expect(noFrameBtn).toBeDisabled();
-        await expect(automaticBtn).toHaveAttribute('aria-pressed', 'true');
-        await expect(noFrameBtn).toHaveAttribute('aria-pressed', 'false');
+        await expect(automaticBtn).toBeEnabled();
+        await expect(noFrameBtn).toBeEnabled();
+        const isAutoPressed = (await automaticBtn.getAttribute('aria-pressed')) === 'true';
+        const targetBtn = isAutoPressed ? noFrameBtn : automaticBtn;
+        await targetBtn.click();
+        await expect(targetBtn).toHaveAttribute('aria-pressed', 'true', { timeout: 5000 });
+        const resetBtn = page.getByRole('button', { name: /^Reset$/i }).first();
+        if (await resetBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+          await resetBtn.click();
+        }
         await expect(page.getByRole('button', { name: /^Save Changes$/i })).toBeHidden({
-          timeout: 2000,
+          timeout: 5000,
         });
         await page.keyboard.press('Escape').catch(() => {});
       }

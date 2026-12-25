@@ -150,7 +150,22 @@ test.describe('File Uploads - Voice Stickers', () => {
         await expect(memberPage.locator('[data-e2e*="control_bar"]')).toBeVisible({
           timeout: 20000,
         });
-        await memberPage.locator('svg[class*="soundboard"]').last().click();
+        const inlineSoundboard = memberPage.locator('svg[class*="soundboard"]').last();
+        if (await inlineSoundboard.isVisible({ timeout: 2000 }).catch(() => false)) {
+          await inlineSoundboard.click();
+        } else {
+          const moreBtn = memberPage
+            .locator('[data-e2e*="control_bar"] button[aria-haspopup="menu"]')
+            .first();
+          await expect(moreBtn).toBeVisible({ timeout: 10000 });
+          await moreBtn.click();
+          const soundboardMenuItem = memberPage
+            .locator('[role="menu"] button, [role="menuitem"]')
+            .filter({ hasText: /soundboard/i })
+            .first();
+          await expect(soundboardMenuItem).toBeVisible({ timeout: 5000 });
+          await soundboardMenuItem.click();
+        }
       };
 
       await openSoundboard();

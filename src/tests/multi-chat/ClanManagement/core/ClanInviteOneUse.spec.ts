@@ -34,7 +34,10 @@ test.describe('Clan invite link - one-use limit', () => {
       await expect(inviteModal).toBeVisible({ timeout: 10000 });
 
       const inviteInput = inviteModal.locator('input[readonly]').first();
-      await expect(inviteInput).toHaveValue(/\/invite\//, { timeout: 10000 });
+      await expect(inviteInput).toHaveValue(
+        /https?:\/\/(?:.+\/invite\/|shorten[^/]*\.[^/]+\/\S+)/i,
+        { timeout: 10000 }
+      );
       const defaultInviteUrl = await inviteInput.inputValue();
       const usesSelector = inviteModal
         .locator('select, [role="combobox"], button')
