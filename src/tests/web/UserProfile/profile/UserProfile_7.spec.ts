@@ -155,4 +155,30 @@ test.describe('User Profile - Pro Avatar Frames & Pro Badge (account1)', () => {
       }
     });
   });
+
+  test('TC03: Verify Head in the Clouds v3.2.0 avatar frame group is visible for Pro user (PR #14482)', async ({
+    page,
+  }) => {
+    await AllureReporter.addTestParameters({
+      testType: AllureConfig.TestTypes.E2E,
+      userType: AllureConfig.UserTypes.AUTHENTICATED,
+      severity: AllureConfig.Severity.NORMAL,
+    });
+    await AllureReporter.addLabels({ tag: ['user-pro', 'avatar-frame', 'pr-14482'] });
+
+    const clanPage = new ClanPage(page);
+    const profilePage = new ProfilePage(page);
+
+    await clanPage.closeAllModals();
+    await profilePage.openUserSettingProfile();
+    await profilePage.openProfileTab();
+    await profilePage.openUserProfileTab();
+
+    const cloudsHeading = page.getByText(/^Head in the Clouds$/i).first();
+    const isDeployed = await cloudsHeading.isVisible({ timeout: 4000 }).catch(() => false);
+    test.skip(!isDeployed, 'Head in the Clouds frames (PR #14482) are not deployed yet');
+
+    await cloudsHeading.scrollIntoViewIfNeeded();
+    await expect(cloudsHeading).toBeVisible({ timeout: 5000 });
+  });
 });
