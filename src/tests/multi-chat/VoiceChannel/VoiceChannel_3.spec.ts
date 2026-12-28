@@ -30,6 +30,10 @@ test.describe('Voice Channel - Send Flower', () => {
   async function readBalance(page: Page): Promise<number> {
     await page.keyboard.press('Escape').catch(() => {});
     await new ClanPage(page).closeAllModals();
+    const blockingOverlay = page.locator('div.fixed.inset-0.z-\\[1000\\]').first();
+    if (await blockingOverlay.isVisible().catch(() => false)) {
+      await blockingOverlay.waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+    }
     const sendTokenModal = new SendTokenModal(page);
     await sendTokenModal.openShortProfileFromFooter();
     const balance = await sendTokenModal.getBalanceFromShortProfile();

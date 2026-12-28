@@ -32,9 +32,15 @@ export class FriendPage extends BasePage {
   }
 
   async getActiveDM(username: string) {
+    const activeSelector = `${generateE2eSelector('chat.direct_message.chat_list')}.${dmActivClass}`;
     return this.page
-      .locator(`${generateE2eSelector('chat.direct_message.chat_list')}.${dmActivClass}`)
+      .locator(activeSelector)
       .filter({ hasText: username })
+      .or(
+        this.page
+          .locator(generateE2eSelector('chat.direct_message.chat_list'))
+          .filter({ hasText: username })
+      )
       .first();
   }
 
