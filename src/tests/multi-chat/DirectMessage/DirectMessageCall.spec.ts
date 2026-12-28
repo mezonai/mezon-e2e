@@ -88,6 +88,13 @@ test.describe('Direct Messages - Two-user Voice Calls', () => {
       await test.step(`User ${endingUser} hangs up and both users return to idle`, async () => {
         await (endingUser === 'A' ? caller : receiver).end();
         await Promise.all([caller.expectIdle(), receiver.expectIdle()]);
+        const callLogPattern = /call|ended|duration/i;
+        await expect(
+          dual.pageA.locator('[data-e2e="message-item"]').filter({ hasText: callLogPattern }).last()
+        ).toBeVisible({ timeout: 10000 });
+        await expect(
+          dual.pageB.locator('[data-e2e="message-item"]').filter({ hasText: callLogPattern }).last()
+        ).toBeVisible({ timeout: 10000 });
       });
     });
   }

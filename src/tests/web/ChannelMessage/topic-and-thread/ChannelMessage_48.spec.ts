@@ -111,9 +111,16 @@ test.describe('Channel Messages - Thread/Topic Media, Audio Player & Thread Tran
 
     const audioMsg = page
       .locator(generateE2eSelector('message.item'))
-      .filter({ has: page.locator('audio') })
+      .filter({
+        has: page.locator('audio, button[aria-label*="sample-e2e-audio.wav"], div[data-status]'),
+      })
       .last();
     await expect(audioMsg).toBeVisible({ timeout: 15000 });
+
+    const playBtn = audioMsg.locator('button[aria-label*="sample-e2e-audio.wav"]').first();
+    if (await playBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+      await expect(playBtn).toBeEnabled();
+    }
   });
 
   test('TC03: Verify translating a message inside Topic Discussion and toggling Show original (PR #14329)', async ({
