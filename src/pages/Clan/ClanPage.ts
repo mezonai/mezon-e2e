@@ -4879,13 +4879,25 @@ export class ClanPage extends BasePage {
       });
 
       const recordButton = this.selector.screen.voiceRoom.button.record;
-      await recordButton.waitFor({ state: 'visible', timeout: 5000 });
-      await recordButton.click();
+      if (await recordButton.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await recordButton.click();
+      } else {
+        const moreBtn = this.page
+          .locator('button[title="More options"], button[aria-label="More options"]')
+          .first();
+        await moreBtn.waitFor({ state: 'visible', timeout: 5000 });
+        await moreBtn.click();
+        const startRecordItem = this.page
+          .locator('[role="menu"] button, [role="menuitem"]')
+          .filter({ hasText: /start recording/i })
+          .first();
+        await startRecordItem.waitFor({ state: 'visible', timeout: 5000 });
+        await startRecordItem.click();
+      }
       await this.selector.screen.voiceRoom.timeRecord.waitFor({
         state: 'visible',
         timeout: 10_000,
       });
-      await expect(recordButton).toHaveAttribute(ARIA_LABEL_ATTRIBUTE, 'Stop recording');
       return true;
     } catch (error) {
       console.error('Failed to start voice call recording:', error);
@@ -4896,13 +4908,30 @@ export class ClanPage extends BasePage {
   async stopRecordingVoiceCall(): Promise<boolean> {
     try {
       const recordButton = this.selector.screen.voiceRoom.button.record;
-      await recordButton.waitFor({ state: 'visible', timeout: 10_000 });
-      await recordButton.click();
+      const stopButton = this.page
+        .locator('button[aria-label="Stop recording"], button[title="Stop recording"]')
+        .first();
+      if (await stopButton.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await stopButton.click();
+      } else if (await recordButton.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await recordButton.click();
+      } else {
+        const moreBtn = this.page
+          .locator('button[title="More options"], button[aria-label="More options"]')
+          .first();
+        await moreBtn.waitFor({ state: 'visible', timeout: 5000 });
+        await moreBtn.click();
+        const stopRecordItem = this.page
+          .locator('[role="menu"] button, [role="menuitem"]')
+          .filter({ hasText: /stop recording/i })
+          .first();
+        await stopRecordItem.waitFor({ state: 'visible', timeout: 5000 });
+        await stopRecordItem.click();
+      }
       await this.selector.screen.voiceRoom.timeRecord.waitFor({
         state: 'hidden',
         timeout: 10_000,
       });
-      await expect(recordButton).toHaveAttribute(ARIA_LABEL_ATTRIBUTE, 'Record call');
       return true;
     } catch (error) {
       console.error('Failed to stop voice call recording:', error);

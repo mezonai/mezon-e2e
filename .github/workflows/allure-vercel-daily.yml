@@ -690,7 +690,7 @@ jobs:
 
           if [ "${#MULTI_TARGETS[@]}" -gt 0 ]; then
             printf 'Selected multi-chat target: %s\n' "${MULTI_TARGETS[@]}"
-            npx playwright test "${MULTI_TARGETS[@]}" --project Multi --workers=1 "${GREP_ARGS[@]}"
+            npx playwright test "${MULTI_TARGETS[@]}" --project Multi --workers=1 --retries=0 "${GREP_ARGS[@]}"
             [ "$?" -ne 0 ] && TEST_EXIT_CODE=1
           fi
 
