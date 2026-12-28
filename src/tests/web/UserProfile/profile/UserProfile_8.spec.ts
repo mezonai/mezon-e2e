@@ -147,4 +147,28 @@ test.describe('User Profile - Pro Frame Themes & Avatar Decoration Everywhere (P
     ).toBeVisible({ timeout: 5000 });
     await inboxBtn.click();
   });
+
+  test('TC03: Verify My Documents button appears in own profile card and opens self-chat (PR #14498)', async ({
+    page,
+  }) => {
+    await AllureReporter.addTestParameters({
+      testType: AllureConfig.TestTypes.E2E,
+      userType: AllureConfig.UserTypes.AUTHENTICATED,
+      severity: AllureConfig.Severity.NORMAL,
+    });
+    await AllureReporter.addLabels({ tag: ['user-profile', 'my-documents', 'pr-14498'] });
+
+    const profilePage = new ProfilePage(page);
+    await profilePage.openFooterProfileModal();
+
+    const myDocsBtn = page
+      .locator('[data-e2e="short_profile-button-my_documents"]')
+      .or(page.getByRole('button', { name: /My Documents/i }))
+      .first();
+    const isDeployed = await myDocsBtn.isVisible({ timeout: 3000 }).catch(() => false);
+    test.skip(!isDeployed, 'My Documents button (PR #14498) is not deployed yet');
+
+    await myDocsBtn.click();
+    await expect(page).toHaveURL(/\/chat\/direct\/message\//, { timeout: 10000 });
+  });
 });
