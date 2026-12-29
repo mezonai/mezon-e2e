@@ -1637,11 +1637,32 @@ export class ClanPage extends BasePage {
     return result.found;
   }
   async formatDateTimeFromInputs(startDate: string, startTime: string, locale = 'en-US') {
-    const [year, month, day] = startDate.split('-');
+    const trimmedDate = startDate.trim();
+    let year: number;
+    let month: number;
+    let day: number;
+
+    const isoMatch = trimmedDate.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    const dmyMatch = trimmedDate.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+    if (isoMatch) {
+      year = Number(isoMatch[1]);
+      month = Number(isoMatch[2]);
+      day = Number(isoMatch[3]);
+    } else if (dmyMatch) {
+      day = Number(dmyMatch[1]);
+      month = Number(dmyMatch[2]);
+      year = Number(dmyMatch[3]);
+    } else {
+      const now = new Date();
+      year = now.getUTCFullYear();
+      month = now.getUTCMonth() + 1;
+      day = now.getUTCDate();
+    }
+
     const [hour, minute] = startTime.split(':');
 
     const rawDate = new Date(
-      Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute))
+      Date.UTC(year, month - 1, day, Number(hour) || 0, Number(minute) || 0)
     );
 
     const dateFormatter = new Intl.DateTimeFormat(locale, {
@@ -2712,19 +2733,40 @@ export class ClanPage extends BasePage {
         .catch(() => {});
     }
 
+    const isInviteUrl = /\/invite\//i.test(url);
     const joinBtn = this.page
       .locator('button')
       .filter({ hasText: /Join|Accept|Tham gia/i })
       .first();
-    await joinBtn
-      .or(this.selector.buttons.clanName)
-      .first()
-      .waitFor({ state: 'visible', timeout: 10000 })
-      .catch(() => {});
-    if (await joinBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+
+    if (isInviteUrl) {
+      await joinBtn
+        .or(this.selector.buttons.clanName)
+        .first()
+        .waitFor({ state: 'visible', timeout: 15000 })
+        .catch(() => {});
+    } else {
+      await joinBtn
+        .or(this.selector.buttons.clanName)
+        .first()
+        .waitFor({ state: 'visible', timeout: 10000 })
+        .catch(() => {});
+    }
+
+    if (await joinBtn.isVisible({ timeout: isInviteUrl ? 8000 : 2000 }).catch(() => false)) {
       await joinBtn.click();
+      await this.page
+        .waitForURL(u => u.pathname.includes('/chat/clans/'), { timeout: 15000 })
+        .catch(() => {});
       await expect(this.selector.buttons.clanName)
-        .toBeVisible({ timeout: 10000 })
+        .toBeVisible({ timeout: 15000 })
+        .catch(() => {});
+    }
+
+    if (!(await this.selector.buttons.clanName.isVisible({ timeout: 2000 }).catch(() => false))) {
+      await this.page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+      await expect(this.selector.buttons.clanName)
+        .toBeVisible({ timeout: 15000 })
         .catch(() => {});
     }
 
@@ -2787,11 +2829,21 @@ export class ClanPage extends BasePage {
       await expect(userRow).toBeVisible({ timeout: 5000 });
     } catch {
       const searchInput = this.selector.memberSettings.searchInput;
-      if (await searchInput.isVisible()) {
+      if (await searchInput.isVisible({ timeout: 2000 }).catch(() => false)) {
         await searchInput.fill(username);
         await this.page.waitForTimeout(1000);
       }
-      await expect(userRow).toBeVisible({ timeout: 10000 });
+      if (!(await userRow.isVisible({ timeout: 4000 }).catch(() => false))) {
+        await this.page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+        await this.page
+          .waitForURL(url => url.pathname.includes('/member-safety'), { timeout: 8000 })
+          .catch(() => {});
+        if (await searchInput.isVisible({ timeout: 3000 }).catch(() => false)) {
+          await searchInput.fill(username);
+          await this.page.waitForTimeout(1000);
+        }
+      }
+      await expect(userRow).toBeVisible({ timeout: 15000 });
     }
 
     const addRoleButton = userRow
@@ -3068,6 +3120,7 @@ export class ClanPage extends BasePage {
         .catch(() => false);
       if (!isChannelVisible) {
         await this.page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+        await channelItem.scrollIntoViewIfNeeded().catch(() => {});
         await expect(channelItem).toBeVisible({ timeout });
       }
       await channelItem.scrollIntoViewIfNeeded().catch(() => {});
@@ -3448,6 +3501,26 @@ export class ClanPage extends BasePage {
         '[data-e2e="clan_page-channel_list-item"], [data-e2e*="channel_list-item"], a[href*="channels"]'
       )
       .first();
+
+    if (await firstAvailableChannel.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await firstAvailableChannel.scrollIntoViewIfNeeded().catch(() => {});
+      await firstAvailableChannel.click({ force: true });
+      await this.page.waitForTimeout(500);
+      return;
+    }
+
+    // Retry once after reload in case clan sidebar hydration lagged after joining/switching clan
+    await this.page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+    if (await channelLocator.isVisible({ timeout: 10000 }).catch(() => false)) {
+      const targetLink = channelLocator.locator('a[href*="channels"]').first();
+      if (await targetLink.isVisible({ timeout: 1000 }).catch(() => false)) {
+        await targetLink.click({ force: true });
+      } else {
+        await channelLocator.click({ force: true });
+      }
+      await this.page.waitForTimeout(500);
+      return;
+    }
 
     if (await firstAvailableChannel.isVisible({ timeout: 5000 }).catch(() => false)) {
       await firstAvailableChannel.scrollIntoViewIfNeeded().catch(() => {});

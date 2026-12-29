@@ -63,8 +63,9 @@ test.describe('Regression - Theme Loading & Joined Voice UI (PR #14271, #14291, 
         .getByRole('button', {
           name: /Purple Haze Default|Dark Theme Dark|Light Theme Light|Sunrise Theme Sunrise|Cisher Warm Light|Abyss Dark Deep Sea|Red Dark Crimson|Berry nade Berry|Sunset Dusk|High Contrast AAA/i,
         })
-        .or(page.locator('div.rounded-full.cursor-pointer'));
+        .or(page.locator('div.aspect-square.rounded-full.cursor-pointer'));
       await expect(themeCircles.nth(1)).toBeVisible({ timeout: 5000 });
+      await themeCircles.nth(1).scrollIntoViewIfNeeded();
       await themeCircles.nth(1).click();
       await page.waitForTimeout(500);
       await page.keyboard.press('Escape').catch(() => {});
@@ -78,15 +79,15 @@ test.describe('Regression - Theme Loading & Joined Voice UI (PR #14271, #14291, 
       expect(bgBeforeRestore).toBeTruthy();
 
       await profilePage.openUserSettingProfile();
-      await page
-        .getByText(/^Appearance$/i)
-        .first()
-        .click();
+      const restoreAppearanceTab = page.getByText(/^Appearance$/i).first();
+      await expect(restoreAppearanceTab).toBeVisible({ timeout: 5000 });
+      await restoreAppearanceTab.click();
       const defaultTheme = page
         .getByRole('button', { name: /Purple Haze Default/i })
-        .or(page.locator('div.rounded-full.cursor-pointer'))
+        .or(page.locator('div.aspect-square.rounded-full.cursor-pointer'))
         .first();
       if (await defaultTheme.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await defaultTheme.scrollIntoViewIfNeeded();
         await defaultTheme.click();
       }
       await page.keyboard.press('Escape').catch(() => {});
@@ -273,10 +274,9 @@ test.describe('Regression - Theme Loading & Joined Voice UI (PR #14271, #14291, 
       'Switch across available theme circles and restore first theme',
       async () => {
         await profilePage.openUserSettingProfile();
-        await page
-          .getByText(/^Appearance$/i)
-          .first()
-          .click();
+        const appearanceTab = page.getByText(/^Appearance$/i).first();
+        await expect(appearanceTab).toBeVisible({ timeout: 5000 });
+        await appearanceTab.click();
 
         const themeCircles = page
           .getByRole('button', {
@@ -287,11 +287,13 @@ test.describe('Regression - Theme Loading & Joined Voice UI (PR #14271, #14291, 
         const count = Math.min(await themeCircles.count(), 3);
 
         for (let i = 0; i < count; i++) {
+          await themeCircles.nth(i).scrollIntoViewIfNeeded();
           await themeCircles.nth(i).click();
           const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
           expect(bg).toBeTruthy();
         }
 
+        await themeCircles.first().scrollIntoViewIfNeeded();
         await themeCircles.first().click();
         await page.keyboard.press('Escape').catch(() => {});
       }

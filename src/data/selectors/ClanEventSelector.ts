@@ -66,13 +66,11 @@ export default class ClanEventSelector {
         .or(this.page.locator('input[placeholder*="topic" i], input[placeholder*="Event" i]')),
       startDateInput: this.page
         .locator(
-          `
-          ${generateE2eSelector('clan_page.modal.create_event.event_info.input.start_date')}
-          div.w-full
-          input
-        `
+          `${generateE2eSelector('clan_page.modal.create_event.event_info.input.start_date')} input`
         )
-        .or(this.page.locator('input[placeholder*="YYYY" i], input[placeholder*="date" i]')),
+        .or(
+          this.page.locator('input[placeholder*="YYYY" i], input[placeholder*="date" i]').first()
+        ),
       startTime: this.page
         .locator(
           `${generateE2eSelector('clan_page.modal.create_event.event_info.input.start_time')} div`
@@ -80,11 +78,7 @@ export default class ClanEventSelector {
         .or(this.page.locator('input[placeholder*="time" i]')),
       endDate: this.page
         .locator(
-          `
-          ${generateE2eSelector('clan_page.modal.create_event.event_info.input.end_date')}
-          div.w-full
-          input
-        `
+          `${generateE2eSelector('clan_page.modal.create_event.event_info.input.end_date')} input`
         )
         .or(this.page.locator('input[placeholder*="end date" i]')),
       endTime: this.page
