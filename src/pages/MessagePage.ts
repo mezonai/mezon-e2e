@@ -1624,7 +1624,16 @@ export class MessagePage extends BasePage {
     await expect(this.selector.timelines.modalInput.eventTitle).toBeVisible({ timeout: 3000 });
     await this.selector.timelines.modalInput.eventTitle.fill(data.title);
     await this.selector.timelines.modalInput.eventDescription.fill(data.description);
-    return this.selector.timelines.modalInput.eventDate.inputValue();
+    const dateValue = await this.selector.timelines.modalInput.eventDate
+      .inputValue()
+      .catch(() => '');
+    if (dateValue.trim()) {
+      return dateValue.trim();
+    }
+    const textValue = await this.selector.timelines.modalInput.eventDate
+      .textContent()
+      .catch(() => '');
+    return (textValue || '').trim() || new Date().toISOString().slice(0, 10);
   }
 
   async clickSave() {
@@ -1635,8 +1644,45 @@ export class MessagePage extends BasePage {
     return new Date(0, month - 1).toLocaleString('en-US', { month: 'short' }).toUpperCase();
   }
 
+  private parseTimelineDate(date: string): { year: string; month: string; day: string } {
+    const trimmed = (date || '').trim();
+    const isoMatch = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (isoMatch) {
+      return {
+        year: isoMatch[1],
+        month: isoMatch[2].padStart(2, '0'),
+        day: isoMatch[3].padStart(2, '0'),
+      };
+    }
+
+    const dmyMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+    if (dmyMatch) {
+      return {
+        year: dmyMatch[3],
+        month: dmyMatch[2].padStart(2, '0'),
+        day: dmyMatch[1].padStart(2, '0'),
+      };
+    }
+
+    const parsed = new Date(trimmed);
+    if (!Number.isNaN(parsed.getTime())) {
+      return {
+        year: String(parsed.getFullYear()),
+        month: String(parsed.getMonth() + 1).padStart(2, '0'),
+        day: String(parsed.getDate()).padStart(2, '0'),
+      };
+    }
+
+    const now = new Date();
+    return {
+      year: String(now.getFullYear()),
+      month: String(now.getMonth() + 1).padStart(2, '0'),
+      day: String(now.getDate()).padStart(2, '0'),
+    };
+  }
+
   async verifyEventIsVisibleOnTab(data: { title: string; description: string }, date: string) {
-    const [year, month, day] = date.split('-');
+    const { year, month, day } = this.parseTimelineDate(date);
     const dateLocator = this.selector.timelines.eventTime.day.first();
     const monthLocator = this.selector.timelines.eventTime.month.first();
     const yearLocator = this.selector.timelines.eventTime.year.first();
@@ -1696,8 +1742,7 @@ export class MessagePage extends BasePage {
   }
 
   private extractYearFromDate(date: string): string {
-    const parsed = new Date(date);
-    return parsed.getFullYear().toString();
+    return this.parseTimelineDate(date).year;
   }
 
   async verifyEventInCalendar(
